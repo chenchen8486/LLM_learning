@@ -423,8 +423,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <li><strong>模型只认识数字</strong>（2.1.1）：模型真正读到的输入是一串整数 ID，分词器负责「切分 + 编号」两步转换；</li>
   <li><strong>三种切分粒度：都不完美</strong>（2.1.2）：词级、字符级、子词级同台对比，看前两条路各自卡在哪里；</li>
   <li><strong>中文的特殊处境</strong>（2.1.3）：没有空格的中文为什么天然绕开词级切分；</li>
-  <li><strong>分词在流水线中的位置</strong>（2.1.4）：一张图看清「文本 → token → ID → Embedding」的衔接；</li>
-  <li><strong>分词为什么值得单独一章</strong>（2.1.5）：训练成本、模型能力、API 计费，全都与切分方式挂钩。</li>
+  <li><strong>分词为什么值得单独一章</strong>（2.1.4）：训练成本、模型能力、API 计费，全都与切分方式挂钩。</li>
 </ol>
 
 <p>　　读完本节再回头看，分词不再是模糊的预处理概念：你能说清三种粒度各自的硬伤，也知道后面三节为什么要分别讲 BPE、WordPiece/Unigram 和 SentencePiece。</p>
@@ -597,42 +596,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　中文没有空格，词边界本身就需要判断，“词级切分”对中文从一开始就不适用。好在子词算法大多不依赖空格（第 2.4 节的 SentencePiece 尤其如此），直接把汉字当字符流处理：常用汉字和词组各自成为 token，生僻字被拆开。这也是主流多语言模型里一个汉字通常占 1 个 token、生僻字占 2 个以上 token 的原因。分词不均带来的代价差异，留到 2.6 节细说。</p>
 
-<h2>2.1.4 分词在流水线中的位置</h2>
-
-<p>　　把视野拉回整条流水线，分词处于最前端，它的输出直接喂给下一章要讲的 Embedding 层：</p>
-
-<div class="diagram">
-  <span class="diagram-tag">原创示意图 · 非论文原图</span>
-  <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans SC, sans-serif">
-    <defs>
-      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-        <path d="M0,0 L10,5 L0,10 z" fill="#6d28d9"/>
-      </marker>
-    </defs>
-    <!-- 步骤框 -->
-    <rect x="10" y="60" width="150" height="90" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-    <text x="85" y="95" text-anchor="middle" font-size="15" fill="#333">原始文本</text>
-    <text x="85" y="118" text-anchor="middle" font-size="12" fill="#666">我爱大语言模型</text>
-    <rect x="200" y="60" width="150" height="90" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/>
-    <text x="275" y="95" text-anchor="middle" font-size="15" fill="#333">分词器切分</text>
-    <text x="275" y="118" text-anchor="middle" font-size="12" fill="#666">我 | 爱 | 大语言 | 模型</text>
-    <rect x="390" y="60" width="150" height="90" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/>
-    <text x="465" y="95" text-anchor="middle" font-size="15" fill="#333">查词表编号</text>
-    <text x="465" y="118" text-anchor="middle" font-size="12" fill="#666">[721, 3345, 8819, 220]</text>
-    <rect x="580" y="60" width="130" height="90" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.5"/>
-    <text x="645" y="95" text-anchor="middle" font-size="15" fill="#333">Embedding 层</text>
-    <text x="645" y="118" text-anchor="middle" font-size="12" fill="#666">第 3 章</text>
-    <!-- 箭头 -->
-    <line x1="160" y1="105" x2="200" y2="105" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr)"/>
-    <line x1="350" y1="105" x2="390" y2="105" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr)"/>
-    <line x1="540" y1="105" x2="580" y2="105" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr)"/>
-    <!-- 底部说明 -->
-    <text x="360" y="200" text-anchor="middle" font-size="13" fill="#666">本节内容：前两步。token ID 如何变成向量，是第 3 章的主题。</text>
-  </svg>
-  <div class="diagram-caption">图 3：分词在 LLM 流水线最前端，负责“文本 → token → 整数 ID”的转换，ID 序列随后进入 Embedding 层。</div>
-</div>
-
-<h2>2.1.5 分词为什么值得单独一章</h2>
+<h2>2.1.4 分词为什么值得单独一章</h2>
 
 <p>　　分词看起来只是预处理，实际影响贯穿模型的整个生命周期：</p>
 

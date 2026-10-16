@@ -584,45 +584,6 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　1120 GB 是什么概念？当前顶级训练卡 H100、A100 的单卡显存都是 80 GB。光模型状态就是单卡容量的 14 倍——模型还没开始算，家当就装不下了。而且注意账目的分布：参数本体只占 140 GB，真正的吞金兽是优化器状态（840 GB，占四分之三）。这个分布直接决定了后面 ZeRO 的刀法：先砍优化器状态。</p>
 
-<div class="diagram">
-  <span class="diagram-tag">原创示意图 · 非论文原图</span>
-  <svg viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans SC, sans-serif">
-    <!-- 左柱：70B 模型状态堆叠，4 GB = 1 px -->
-    <rect x="90" y="70" width="160" height="70" fill="#155e75"/>
-    <text x="170" y="100" text-anchor="middle" font-size="12.5" fill="#fff">Adam 动量 v（fp32）</text>
-    <text x="170" y="118" text-anchor="middle" font-size="12.5" fill="#fff">280 GB</text>
-    <rect x="90" y="140" width="160" height="70" fill="#0e7490"/>
-    <text x="170" y="170" text-anchor="middle" font-size="12.5" fill="#fff">Adam 动量 m（fp32）</text>
-    <text x="170" y="188" text-anchor="middle" font-size="12.5" fill="#fff">280 GB</text>
-    <rect x="90" y="210" width="160" height="70" fill="#0891b2"/>
-    <text x="170" y="240" text-anchor="middle" font-size="12.5" fill="#fff">fp32 主权重</text>
-    <text x="170" y="258" text-anchor="middle" font-size="12.5" fill="#fff">280 GB</text>
-    <rect x="90" y="280" width="160" height="35" fill="#7c3aed"/>
-    <text x="170" y="302" text-anchor="middle" font-size="12" fill="#fff">梯度 fp16：140 GB</text>
-    <rect x="90" y="315" width="160" height="35" fill="#6d28d9"/>
-    <text x="170" y="337" text-anchor="middle" font-size="12" fill="#fff">参数 fp16：140 GB</text>
-    <!-- 激活（示意，不按比例） -->
-    <rect x="90" y="36" width="160" height="28" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" stroke-dasharray="6 4"/>
-    <text x="170" y="54" text-anchor="middle" font-size="12" fill="#b45309">激活（示意）</text>
-    <!-- 右侧标注 -->
-    <text x="270" y="92" font-size="14" fill="#6d28d9" font-weight="bold">模型状态合计 1120 GB ≈ 1.1 TB</text>
-    <text x="270" y="200" font-size="12.5" fill="#0e7490">优化器状态 840 GB</text>
-    <text x="270" y="218" font-size="12.5" fill="#0e7490">占模型状态的四分之三</text>
-    <text x="270" y="330" font-size="12.5" fill="#6d28d9">参数 + 梯度 280 GB</text>
-    <text x="270" y="48" font-size="11.5" fill="#b45309">随 batch 与序列长增长，柱高未按比例</text>
-    <!-- 右柱：单卡 H100 -->
-    <rect x="500" y="330" width="110" height="20" fill="#dc2626"/>
-    <text x="555" y="322" text-anchor="middle" font-size="12.5" fill="#dc2626">单卡 H100：80 GB</text>
-    <text x="555" y="130" text-anchor="middle" font-size="13.5" fill="#dc2626" font-weight="bold">70B 的训练状态</text>
-    <text x="555" y="150" text-anchor="middle" font-size="13.5" fill="#dc2626" font-weight="bold">是单卡显存的 14 倍</text>
-    <line x1="555" y1="165" x2="555" y2="310" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4"/>
-    <!-- 底线与说明 -->
-    <line x1="70" y1="350" x2="650" y2="350" stroke="#999" stroke-width="1.5"/>
-    <text x="360" y="374" text-anchor="middle" font-size="12" fill="#666">柱高与显存占用等比（4 GB = 1 像素；激活除外，仅示意）</text>
-  </svg>
-  <div class="diagram-caption">图 3：70B 模型在混合精度 Adam 下的显存账。左柱是模型状态与激活（训练时的全部家当），右柱是单张 H100 的 80 GB 显存——左侧任何一段单独拿出来，都几乎顶满一张卡。</div>
-</div>
-
 <p>　　模型状态只是第一户住客，第二户是<strong>激活</strong>。反向传播算梯度时要用到前向传播的中间结果（每层的输出、注意力分数、MLP 的中间向量），所以训练必须把它们暂存在显存里，backward 用完才能释放。</p>
 
 <div class="term-card">
@@ -788,7 +749,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <text x="479" y="322" text-anchor="middle" font-size="11" fill="#555">沿序列维切激活，治长序列显存</text>
     <text x="479" y="337" text-anchor="middle" font-size="11" fill="#555">与张量并行搭档（7.2 细讲）</text>
   </svg>
-  <div class="diagram-caption">图 4：五种并行技术各切一个维度。数据并行复制模型切数据；张量并行把单层矩阵切开；流水线并行按层分段；ZeRO 把模型状态分片；序列并行沿序列维切激活。实战中它们组合使用，而不是五选一。</div>
+  <div class="diagram-caption">图 3：五种并行技术各切一个维度。数据并行复制模型切数据；张量并行把单层矩阵切开；流水线并行按层分段；ZeRO 把模型状态分片；序列并行沿序列维切激活。实战中它们组合使用，而不是五选一。</div>
 </div>
 
 <p>　　把五样兵器摆进一张分工表，「切什么、治哪面墙、代价是什么」一目了然：</p>
