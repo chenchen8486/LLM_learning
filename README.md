@@ -103,7 +103,3 @@ LLM_learning/
 ## 8. 许可证
 
 　　手册正文采用 CC BY-NC-SA 4.0（署名—非商业性使用—相同方式共享）许可协议，使用与再分发须遵守协议条款，协议全文见根目录 [LICENSE](LICENSE)。`minimind-master/` 遵循其原有 Apache 2.0 许可证，`ref_paper/` 中论文的著作权归原作者与出版方所有。
-
-## 9. 反馈与贡献
-
-　　如发现内容错误、引用遗漏或页面格式问题，请通过 GitHub Issues 提交说明。欢迎通过 Star 关注项目进展。
