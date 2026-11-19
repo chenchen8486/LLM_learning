@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -417,7 +418,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </table>
 </div>
 
-<p>　　本章前几节换掉了归一化、激活函数和注意力的缓存形态，本节要动的还是 FFN，但动的不是它的内部结构，而是它的组织方式。稠密模型里参数量和计算量绑死在一起：FFN 加宽一倍，每个 token 的账单就翻一倍。MoE 的解法是稀疏激活：把每层的 FFN 复制成一组结构相同的“专家”，再配一个路由器，每个 token 只派得分最高的几个上场，其余本轮休息。本节沿“想法从哪来、专家怎么选、账怎么记、隐患怎么防、谱系怎么长”这条线展开：</p>
+<p>　　本章前几节修改了归一化、激活函数和注意力的缓存形式，本节改变 FFN 的组织方式，内部结构保持不变。稠密模型中，FFN 加宽一倍，每个 token 的计算量也翻一倍。MoE 使用稀疏激活：把每层的 FFN 复制成一组结构相同的“专家”，再配一个路由器，每个 token 只由得分最高的几个专家处理。本节沿“想法从哪来、专家怎么选、账怎么记、隐患怎么防、谱系怎么长”这条线展开：</p>
 
 <ol>
   <li><strong>稠密模型的天花板与“稀疏”想法</strong>（5.4.1）：一层里三分之二的参数躺在 FFN 里，扩容的念头与成本天花板撞个正着；</li>

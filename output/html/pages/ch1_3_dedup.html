@@ -27,7 +27,7 @@
 
 <p>　　读完本节，你应该能分清三道工序各抓什么、各用什么工具，也能解释“去重后性能不降反升”这条反直觉结论的依据。</p>
 
-<p>　　拆三道工序之前，先看一眼去重在整条 LLM 生命周期中的位置，以及它放大之后的流水线结构。心里有这张地图（图 1、图 2），后面每一节都知道自己站在哪：</p>
+<p>　　图 1 标出去重在 LLM 生命周期中的位置，图 2 展示去重工序的处理流程。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -43,7 +43,7 @@
     <rect x="20" y="36" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="95" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">训练数据：</text>
     <text x="95" y="86" text-anchor="middle" font-size="11" fill="#ede9fe">收集 · 清洗 · 配比</text>
-    <text x="95" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="95" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="200" y="36" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="275" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">预训练：</text>
     <text x="275" y="86" text-anchor="middle" font-size="11" fill="#6b7280">海量语料自监督</text>
@@ -80,11 +80,11 @@
     <line x1="380" y1="192" x2="354" y2="192" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrG13dedup)"/>
     <line x1="200" y1="192" x2="174" y2="192" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrG13dedup)"/>
     <rect x="200" y="292" width="18" height="11" rx="2" fill="#f5f3fe" stroke="#6d28d9" stroke-width="1.2"/>
-    <text x="226" y="302" font-size="10.5" fill="#555">紫底框：本节主角</text>
+    <text x="226" y="302" font-size="10.5" fill="#555">紫底框：本节内容</text>
     <rect x="412" y="292" width="18" height="11" rx="2" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4 3"/>
     <text x="438" y="302" font-size="10.5" fill="#6b7280">虚线框：后续章节</text>
   </svg>
-  <div class="diagram-caption">图 1：训练数据在 LLM 生命周期中的位置。数据备好（本章）之后进入预训练（第 6 章），再经训练工程（第 7 章）、中间训练（第 8 章）、SFT（第 9 章）、偏好对齐（第 10 章）、推理训练（第 11 章），最后走向推理与部署（第 12–13 章）。虚线部分在对应章节展开，本节只需记住：数据是这条链路的第一站，本节的站位是其中的去重工序，只回答「同一份内容怎么只留一份」。</div>
+  <div class="diagram-caption">图 1：训练数据在 LLM 生命周期中的位置。数据备好（本章）之后进入预训练（第 6 章），再经训练工程（第 7 章）、中间训练（第 8 章）、SFT（第 9 章）、偏好对齐（第 10 章）、推理训练（第 11 章），最后走向推理与部署（第 12–13 章）。虚线部分在对应章节展开，数据是这条链路的第一站，本节的站位是其中的去重工序，只回答「同一份内容怎么只留一份」。</div>
 </div>
 
 <p>　　图 1 里这个紫框放大之后长什么样？它的输入和输出各是什么？把去重这道工序单独拆开看：</p>
@@ -150,7 +150,7 @@
 
 <p>　　网络爬取的语料重复程度远超直觉。Lee 等人在 2022 年的经典研究中发现，C4 语料里有一句 61 个词的英文句子，竟然重复出现了超过 6 万次；训练数据里还有大量论坛模板、版权声明、转载文章这类成片的近似重复。用这样的数据训出来的模型，<strong>超过 1% 的无提示生成内容是逐字照抄训练集</strong>。</p>
 
-<p>　　更麻烦的是，重复对记忆化的放大是超线性的。Kandpal 等人同年给出的量级结论很扎眼：一条序列在训练集里出现 10 次，模型生成它的概率比只出现 1 次的序列平均<strong>高出约 1000 倍</strong>。重复 10 次换来的不是 10 倍印象，而是 1000 倍的背诵倾向。</p>
+<p>　　更麻烦的是，重复对记忆化的放大是超线性的。Kandpal 等人同年给出了一个量级结果：一条序列在训练集里出现 10 次，模型生成它的概率比只出现 1 次的序列平均<strong>高出约 1000 倍</strong>。出现次数增加到 10 倍，对应的背诵倾向却增加到约 1000 倍。</p>
 
 <div class="term-card">
   <div class="term-name">
@@ -178,7 +178,7 @@
 
 <p>　　答案是一个经典的字符串工具：<strong>后缀数组（Suffix Array）</strong>。思路很妙——把全部语料拼成一个超长字符串，然后给每个位置建立一条“从该位置一直到结尾”的条目（称为后缀），再把这些条目按字典序排序。排序之后，凡是开头相同的条目必然相邻，重复段落会自己排到一起：扫描一遍有序列表就能发现重复，完全不用两两对比。</p>
 
-<p>　　Lee 等人提出的 <strong>ExactSubstr</strong> 就是这条路线的工程实现：拼接语料、建后缀数组，凡是重复出现且长度超过阈值（论文用 50 个 token）的子串都会被标记出来，同一份内容只保留一个副本，其余重复副本全部删除。那句在 C4 里重复 6 万次的 61 词句子，正是被这套工具抓出来的。后缀数组的构造有成熟的高效算法，配套实现也已开源，足以处理工业级语料。这里只需记住排序带来的直觉，算法细节点到为止。</p>
+<p>　　Lee 等人提出的 <strong>ExactSubstr</strong> 就是这条路线的工程实现：拼接语料、建后缀数组，凡是重复出现且长度超过阈值（论文用 50 个 token）的子串都会被标记出来，同一份内容只保留一个副本，其余重复副本全部删除。那句在 C4 里重复 6 万次的 61 词句子，正是被这套工具抓出来的。后缀数组的构造有成熟的高效算法，配套实现也已开源，足以处理工业级语料。这里只介绍排序带来的直觉，算法细节从略。</p>
 
 <h2>1.3.3 近似去重：MinHash 签名与 LSH 分桶</h2>
 

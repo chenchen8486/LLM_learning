@@ -29,7 +29,7 @@
 
 <p>　　读完本节，应该能说清两件事：DPO 为什么不需要奖励模型，以及它省掉的环节在什么场合会以别的形式要回来。</p>
 
-<p>　　逐节展开之前，先看一眼本节内容在 LLM 生命周期中的位置，以及偏好对齐这一站放大之后、DPO 路线的内部结构。心里有图 1、图 2 这两张地图，后面每一步都知道自己站在哪：</p>
+<p>　　图 1 标出偏好对齐在 LLM 生命周期中的位置，图 2 展示 DPO 如何直接使用策略模型与参考模型计算损失。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -65,7 +65,7 @@
     <rect x="380" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="455" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">偏好对齐：</text>
     <text x="455" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">RLHF / DPO</text>
-    <text x="455" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="455" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="200" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="275" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">推理训练：</text>
     <text x="275" y="202" text-anchor="middle" font-size="11" fill="#6b7280">RLVR / GRPO</text>
@@ -185,7 +185,7 @@
     <span class="term-en">implicit = 不明说、藏在形式里的奖励</span>
   </div>
   <div class="term-body">
-    <p>指 DPO 里不再显式训练奖励模型，而是用 \(\beta\log\frac{\pi_\theta(y\mid x)}{\pi_{\mathrm{ref}}(y\mid x)}\) 这个「策略相对参考的对数比」充当奖励。它没有单独的网络、没有额外的参数，是从正在训练的策略自己身上读出来的量。策略往「更爱说好回答」的方向每走一步，这个隐式奖励的分差就自动拉开一点。</p>
+    <p>指 DPO 里不再显式训练奖励模型，而是用 \(\beta\log\frac{\pi_\theta(y\mid x)}{\pi_{\mathrm{ref}}(y\mid x)}\) 这个「策略相对参考的对数比」作为奖励。它没有单独的网络、没有额外的参数，是从正在训练的策略自己身上读出来的量。策略往「更爱说好回答」的方向每走一步，这个隐式奖励的分差就自动拉开一点。</p>
     <div class="term-analogy">像不请裁判、直接看选手自己的起跑反应变化来评估训练效果：反应比去年快了就是进步，省掉一套独立的计时班子。</div>
   </div>
 </div>
@@ -203,7 +203,7 @@
   <div class="formula-note">公式 (4)：DPO 的全部损失，一个套着 sigmoid 的交叉熵式目标。符号说明：\(\sigma(z)=1/(1+e^{-z})\) 是 sigmoid 函数，把任意实数压到 0 与 1 之间。\(\pi_\theta(y \mid x)\) 是策略模型给出整条回答的概率（等于回答区各 token 概率连乘，取对数后就是逐 token 对数概率求和）。\(\pi_{\mathrm{ref}}(y \mid x)\) 是冻结参考模型对同一条回答的概率。\(\beta\) 是偏离约束的强度，与公式 (1) 中同一个。\(\log\frac{\pi_\theta}{\pi_{\mathrm{ref}}}\) 是策略相对参考的「抬升量」——策略比参考更愿意说这句话，这一项就为正。完整目标还要对数据集里所有偏好对取期望，这里省略了期望号。</div>
 </div>
 
-<p>　　逐项读一遍这个损失。中括号里是两个抬升量之差：第一项是策略对优选回答的抬升，第二项是对劣选回答的抬升。损失要的不是「优选概率绝对高」，而是「优选的抬升比劣选的大」——哪怕两条回答的概率都还没多高，只要策略相对参考更偏爱优选，损失就往下走。外层 sigmoid 把这个分差压成 0 到 1 之间的「偏好概率」，配上负对数，形状与 10.2 节奖励模型的训练损失完全一致，只是分差的主角从奖励模型的两个分数换成了两对策略与参考的对数比。</p>
+<p>　　逐项读一遍这个损失。中括号里是两个抬升量之差：第一项是策略对优选回答的抬升，第二项是对劣选回答的抬升。损失要求优选的抬升大于劣选，不要求优选概率达到某个绝对值。哪怕两条回答的概率都还不高，只要策略相对参考更偏爱优选，损失就往下走。外层 sigmoid 把这个分差压成 0 到 1 之间的「偏好概率」，配上负对数，形状与 10.2 节奖励模型的训练损失一致，只是分差改由两对策略与参考的对数比计算。</p>
 
 <p>　　代两组数字找找手感。训练刚起步时策略就是参考的复制，所有对数比都是 0，损失为 \(-\log\sigma(0)=\ln 2\approx 0.693\)，这是 DPO 损失的天然起点。训练见效之后，比如优选的抬升量到了 \(+2\)、劣选被压到 \(-2\)，取 minimind 的默认 \(\beta=0.15\)，分差乘系数得 \(0.15\times(2-(-2))=0.6\)，损失降到 \(-\log\sigma(0.6)\approx 0.437\)。损失恒大于零、随分差单调下降，但永远不会到零——这与交叉熵的性质一致。</p>
 

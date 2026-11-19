@@ -7,7 +7,7 @@
   <table class="doc-meta">
     <tbody>
       <tr><td>核心问题</td><td>从 2017 年的 Transformer 到 2025 年的推理模型，哪些节点真正改变了 LLM 的方向？这本手册又该按什么方式读？</td></tr>
-      <tr><td>本节主张</td><td>LLM 的演进不是一条平滑上升的曲线，而是技术事件驱动的台阶式跃迁。看懂每一级台阶垫在哪项技术上，就看懂了手册的章节安排。</td></tr>
+      <tr><td>本节主张</td><td>LLM 的演进呈台阶式跃迁，每次跃迁都由具体技术事件推动。理解这些技术之间的关系，也就理解了手册的章节安排。</td></tr>
       <tr><td>一句话结论</td><td>架构（Transformer）、规模（GPT-3 与 Scaling Law）、对齐（RLHF 与 ChatGPT）、开源与能力跃迁（LLaMA 与 GPT-4）、推理时计算（o1 与 DeepSeek-R1），五级台阶串起本手册的主线。</td></tr>
       <tr><td>关键词</td><td>
         <div class="keywords"><span>Transformer</span><span>GPT-3</span><span>RLHF</span><span>ChatGPT</span><span>LLaMA</span><span>o1</span><span>DeepSeek-R1</span><span>推理时扩展</span></div>
@@ -16,7 +16,7 @@
   </table>
 </div>
 
-<p>　　前两节回答了「LLM 是什么」和「要经历哪些环节」，本节换一个视角：沿时间轴回看。这些环节不是谁事先设计好的，而是 2017 年以来被一个个技术事件逐一逼出来的；看懂每一级台阶垫在哪项技术上，就看懂了手册的章节为什么这么排。本节分三步走：</p>
+<p>　　前两节回答了「LLM 是什么」和「要经历哪些环节」，本节改从时间轴回看。2017 年以来的技术事件逐步增加了这些环节，也决定了手册各章的安排。本节分三步展开：</p>
 
 <ol>
   <li><strong>八年时间线：从 Transformer 到推理模型</strong>（0.3.1）：图 1 加一张表，逐个说清改变方向的关键节点各带来了什么；</li>
@@ -209,13 +209,13 @@
   <li><strong>按需跳读</strong>：有基础的读者可以直接跳到目标章节，配合 0.2 节图 1 确认该章在流水线中的位置，再决定要不要回补前置章节。</li>
 </ol>
 
-<p>　　每页开头的快速浏览卡片给出本节核心问题与一句话结论，适合预习时扫读、复习时定位。至此第 0 章收尾：0.1 节看流水线、0.2 节看全景地图、本节看历史与读法，下一章正式进入第一块积木，训练数据。</p>
+<p>　　每页开头的快速浏览卡片给出本节核心问题与一句话结论，适合预习时扫读、复习时定位。0.1 节介绍 LLM 的基本任务，0.2 节展示完整流水线，本节回顾发展历史与手册读法，下一章开始讨论训练数据。</p>
 
 <div class="socratic-card">
   <div class="sc-head"><span class="sc-icon">🧭</span><span>本节要点回顾</span></div>
   <div class="socratic-qa">
     <div class="sc-q">哪个节点真正把 LLM 带出了实验室？</div>
-    <div class="sc-key">ChatGPT（2022-11-30 发布，两个月用户破亿）。但它不是孤立事件，底下垫着 InstructGPT 的 RLHF 指令对齐：公众愿意用的不是会续写的模型，而是听得懂指令的助手。</div>
+    <div class="sc-key">ChatGPT 于 2022-11-30 发布，两个月用户破亿。它依赖此前 InstructGPT 的 RLHF 指令对齐。公众需要的是听得懂指令的助手，而不只是会续写的模型。</div>
   </div>
   <div class="socratic-qa">
     <div class="sc-q">RLHF 到底改变了什么？</div>

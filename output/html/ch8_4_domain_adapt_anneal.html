@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -430,7 +431,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　读完本节，你应该能回答一个实操问题：手里有一个通用底座模型和一批领域语料，续训方案该怎么设计，又有哪些坑必须提前防。</p>
 
-<p>　　按「先适配、再调配、后收尾、终算账」展开之前，先看一眼本节在整条链路中的位置：中间训练的前半场把上下文拉长，后半场轮到数据的艺术——本节负责「做得专」与「收得好」。心里有图 1 这张地图，后面每一步操作都知道发生在训练的哪一程：</p>
+<p>　　图 1 标出本节在训练链路中的位置。中间训练的前半部分扩展上下文，后半部分讨论领域适配、数据配比与退火，分别对应本节各节。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -458,7 +459,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="560" y="36" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="635" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">中间训练：</text>
     <text x="635" y="86" text-anchor="middle" font-size="11" fill="#ede9fe">收口 · 长上下文</text>
-    <text x="635" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="635" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="560" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="635" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">SFT：</text>
     <text x="635" y="202" text-anchor="middle" font-size="11" fill="#6b7280">学会对话格式</text>
@@ -487,7 +488,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="412" y="292" width="18" height="11" rx="2" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4 3"/>
     <text x="438" y="302" font-size="10.5" fill="#6b7280">虚线框：后续章节</text>
   </svg>
-  <div class="diagram-caption">图 1：本节内容在 LLM 生命周期中的位置。数据（第 1 章）、预训练（第 6 章）、训练工程（第 7 章）产出通用底座；中间训练阶段本节负责后半场——领域适配（DAPT / TAPT）、配比再平衡与退火收尾，把底座往目标领域拽一把，并用最好的数据定型；随后交给 SFT（第 9 章）、偏好对齐（第 10 章）、推理训练（第 11 章）与推理部署（第 12–13 章）。本节只需记住：目标函数不换，换的只有数据与学习率的收尾配合。</div>
+  <div class="diagram-caption">图 1：本节内容在 LLM 生命周期中的位置。数据（第 1 章）、预训练（第 6 章）、训练工程（第 7 章）产出通用底座；中间训练阶段本节负责后半场——领域适配（DAPT / TAPT）、配比再平衡与退火收尾，把底座往目标领域拽一把，并用最好的数据定型；随后交给 SFT（第 9 章）、偏好对齐（第 10 章）、推理训练（第 11 章）与推理部署（第 12–13 章）。目标函数不换，换的只有数据与学习率的收尾配合。</div>
 </div>
 
 <p>　　图 1 里这个紫框中，退火这最后一程放大之后长什么样？学习率曲线和数据流在同一段时间轴上各做一个动作——把退火段单独拆开看：</p>
@@ -562,9 +563,9 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　第 1 章 1.4 节讲过预训练开局怎么定配比：网页、代码、数学、书籍各放多少，是一份在开工前就要拍板的菜单。这份菜单通常一用就是几千亿 token。但「开局定终身」并不合理——训练推进到中盘，模型的短板会逐渐暴露，团队的雄心也会调整：发现推理能力是弱项，想重点补强，最直接的杠杆就是把数学和代码的座位往前提。</p>
 
-<p>　　DeepSeekMath（Shao et al., 2024，arXiv:2402.03300）是这份杠杆最漂亮的公开案例。团队以代码基座模型 DeepSeek-Coder-Base-v1.5 7B 为起点，用从 Common Crawl 中精心筛出的 120B 数学相关 token，混合自然语言与代码数据继续预训练，得到 DeepSeekMath 7B——在竞赛级 MATH 基准上拿到 51.7%，逼近当时的 Gemini-Ultra 与 GPT-4。注意这里的配方次序：不是从零训一个数学模型，而是先在代码上打底、再用数学加座。</p>
+<p>　　DeepSeekMath（Shao et al., 2024，arXiv:2402.03300）是领域续训的公开案例。团队以代码基座模型 DeepSeek-Coder-Base-v1.5 7B 为起点，用从 Common Crawl 中筛出的 120B 数学相关 token，混合自然语言与代码数据继续预训练，得到 DeepSeekMath 7B，在竞赛级 MATH 基准上拿到 51.7%，逼近当时的 Gemini-Ultra 与 GPT-4。训练次序是先使用代码数据，再加入数学相关数据，并非从零训练数学模型。</p>
 
-<p>　　论文第 5 节总结的预训练教训里有一条尤其值得记住：<strong>代码训练有益于数学推理</strong>（Code Training Benefits Mathematical Reasoning）。它提醒我们，域与域之间存在正迁移，加座不等于此消彼长——代码数据里严密的逻辑链条，恰好是数学推理需要的那部分内功。配比的学问也因此远比「几个数字凑成 100%」微妙：调的不只是比例，还有顺序与搭配。</p>
+<p>　　论文第 5 节指出，<strong>代码训练有益于数学推理</strong>（Code Training Benefits Mathematical Reasoning），说明不同领域之间可以发生正迁移。代码数据中的逻辑链条可能促进数学推理。因此，数据配比不仅要考虑各类数据的比例，也要考虑训练顺序与搭配。</p>
 
 <p>　　配比也不一定靠人拍脑袋。DoReMi（Xie et al., 2023，arXiv:2305.10429）给出了一条自动化路线：先训一个 280M 的小代理模型，用极小化极大优化自动搜出让各域最坏情况损失最小的配比，再把这套配比搬去训练 8B 的大模型（体量约 30 倍），整个搜索成本只花主模型训练量的 8%——小模型探路、大模型赶路。这与 1.4 节介绍的手工定配比正好形成对照，两处可以对着读。</p>
 

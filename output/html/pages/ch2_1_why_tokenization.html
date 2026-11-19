@@ -25,9 +25,9 @@
   <li><strong>分词为什么值得单独一章</strong>（2.1.4）：训练成本、模型能力、API 计费，全都与切分方式挂钩。</li>
 </ol>
 
-<p>　　读完本节再回头看，分词不再是模糊的预处理概念：你能说清三种粒度各自的硬伤，也知道后面三节为什么要分别讲 BPE、WordPiece/Unigram 和 SentencePiece。</p>
+<p>　　读完本节，应能说明三种切分粒度的局限，并了解后续三节分别讨论 BPE、WordPiece/Unigram 和 SentencePiece 的原因。</p>
 
-<p>　　五个问题逐个展开之前，先看一眼分词在整条 LLM 链路中的位置，以及这道工序放大之后的内部结构。心里有这张地图，后面每一节都知道自己站在哪：</p>
+<p>　　图 1 标出分词在 LLM 链路中的位置，图 2 展示分词器的输入、处理步骤与输出。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -47,7 +47,7 @@
     <rect x="200" y="36" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="275" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">分词器：</text>
     <text x="275" y="86" text-anchor="middle" font-size="11" fill="#ede9fe">切成 token ID 序列</text>
-    <text x="275" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="275" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="380" y="36" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="455" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">Embedding 层：</text>
     <text x="455" y="86" text-anchor="middle" font-size="11" fill="#6b7280">查表：ID → 词向量</text>
@@ -81,7 +81,7 @@
     <rect x="412" y="292" width="18" height="11" rx="2" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4 3"/>
     <text x="438" y="302" font-size="10.5" fill="#6b7280">虚线框：后续章节</text>
   </svg>
-  <div class="diagram-caption">图 1：分词在 LLM 前向链路中的位置。它是整条链路的第一站：原始文本在这里被切成 token 并编上整数 ID（本章），随后 Embedding 查表换成词向量（3.1 节）、注入位置信息（3.2–3.5 节），进入 Transformer 层（第 4 章），最后算出各 token 的概率并采样出下一个（第 12 章），新 token 接回输入循环往复。虚线部分在对应章节展开，本节只需记住：分词器是入口关卡，只管「文字 → token ID」这一步翻译。</div>
+  <div class="diagram-caption">图 1：分词在 LLM 前向链路中的位置。它是整条链路的第一站：原始文本在这里被切成 token 并编上整数 ID（本章），随后 Embedding 查表换成词向量（3.1 节）、注入位置信息（3.2–3.5 节），进入 Transformer 层（第 4 章），最后算出各 token 的概率并采样出下一个（第 12 章），新 token 接回输入循环往复。虚线部分在对应章节展开，分词器是入口关卡，只管「文字 → token ID」这一步翻译。</div>
 </div>
 
 <p>　　这个紫框放大之后长什么样？一段文本进去，出来的 ID 是怎么查出来的？把分词器单独拆开看：</p>

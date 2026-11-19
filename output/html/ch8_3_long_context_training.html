@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -430,7 +431,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　读完本节，你应该能看懂任何一份技术报告里「Long Context Extension」那一节在写什么，并能判断一个宣称 128K 的模型到底有没有真本事。</p>
 
-<p>　　沿四个小节展开之前，先看一眼本节在整条链路中的位置：8.2 节改好了位置编码的刻度，本节接力完成中间训练里长上下文扩展的另一半——训练侧的数据与流程。心里有图 1 这张地图，后面每一笔账都知道花在哪个阶段：</p>
+<p>　　8.2 节讨论位置编码的缩放，本节介绍长上下文扩展的另一部分：训练数据与训练流程。图 1 标出这部分工作在中间训练中的位置。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -458,7 +459,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="560" y="36" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="635" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">中间训练：</text>
     <text x="635" y="86" text-anchor="middle" font-size="11" fill="#ede9fe">收口 · 长上下文</text>
-    <text x="635" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="635" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="560" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="635" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">SFT：</text>
     <text x="635" y="202" text-anchor="middle" font-size="11" fill="#6b7280">学会对话格式</text>
@@ -615,7 +616,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <div class="diagram-caption">图 3：DeepSeek-V3 的两段式长度课程——4K 预训练打底，YaRN 两阶段各约 630 亿 token 扩到 128K。扩展阶段 token 占比不到 1%，单位成本却是主体数倍，这正是「先短后长」的经济学依据。</div>
 </div>
 
-<p>　　另一个参照系是 Llama 3，它的课程更平缓：长上下文预训练分<strong>六个阶段</strong>，从最初的 8K 逐步扩到 128K，全程约 8000 亿 token。值得注意的是它的阶段晋级判据——不是步数到了就翻篇，而是每个长度都要训到两个条件同时满足：短上下文基准成绩完全恢复，且该长度下大海捞针测试全部答对。这个判据本身就预告了 8.3.4 的主题：长没长本事，要用考试来验。</p>
+<p>　　另一个参照系是 Llama 3，它的课程更平缓：长上下文预训练分<strong>六个阶段</strong>，从最初的 8K 逐步扩到 128K，全程约 8000 亿 token。它的阶段晋级不由步数决定，而要求每个长度同时满足两个条件：短上下文基准成绩完全恢复，且该长度下大海捞针测试全部答对。这个判据对应 8.3.4 的主题：用评估结果判断长上下文能力是否达标。</p>
 
 <p>　　长上下文能力的主流获得方式是「后期唤醒」：预训练用短序列学知识与语言，中后期用少量 token 分阶段拉长。DeepSeek-V3 用不到预训练 1% 的 token 完成了 4K 到 128K 的扩展——先短后长不是妥协，是成本约束下的最优解。</p>
 

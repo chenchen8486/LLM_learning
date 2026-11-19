@@ -27,7 +27,7 @@
 
 <p>　　读完全节，你应该能说清一件事：为什么主流模型选择把词向量「长」在网络里，而不是用一张现成的表。</p>
 
-<p>　　逐代展开之前，先看一眼 Embedding 在整个 LLM 链路中的位置，以及这个位置放大之后的内部结构。心里有图 1 这张地图，后面每一节都知道自己站在哪：</p>
+<p>　　图 1 标出 Embedding 在 LLM 链路中的位置，图 2 展示 token ID 查表并得到词向量的过程。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -54,7 +54,7 @@
     <rect x="380" y="36" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="455" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">Embedding 层：</text>
     <text x="455" y="86" text-anchor="middle" font-size="11" fill="#ede9fe">查表：ID → 词向量</text>
-    <text x="455" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="455" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
 
     <rect x="560" y="36" width="150" height="80" rx="8" fill="#f5f3fe" stroke="#6d28d9" stroke-width="1.5"/>
     <text x="635" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#4c1d95">位置编码：</text>
@@ -97,7 +97,7 @@
     <rect x="412" y="292" width="18" height="11" rx="2" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4 3"/>
     <text x="438" y="302" font-size="10.5" fill="#6b7280">虚线框：后续章节展开</text>
   </svg>
-  <div class="diagram-caption">图 1：Embedding 层在 LLM 前向链路中的位置。文本经分词（第 2 章）变成 token ID，Embedding 查表换成词向量（本节），随后注入位置信息（3.2–3.5 节），进入 Transformer 层（第 4 章），最后算出各 token 的概率并采样出下一个（第 12 章），新 token 接回输入循环往复。虚线部分在对应章节展开，本节只需记住：Embedding 是这条链路的第一站，只负责「这个词是谁」。</div>
+  <div class="diagram-caption">图 1：Embedding 层在 LLM 前向链路中的位置。文本经分词（第 2 章）变成 token ID，Embedding 查表换成词向量（本节），随后注入位置信息（3.2–3.5 节），进入 Transformer 层（第 4 章），最后算出各 token 的概率并采样出下一个（第 12 章），新 token 接回输入循环往复。虚线部分在对应章节展开，Embedding 是这条链路的第一站，只负责「这个词是谁」。</div>
 </div>
 
 <p>　　图 1 中这个紫框放大之后长什么样？它的输入和输出各是什么形状？把 Embedding 单独拆开看：</p>

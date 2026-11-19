@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -430,7 +431,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　读完本节，应该能说清三件事：一条合格的安全偏好数据为什么是「拒答加替代」，AI 评委省掉了哪一环的人工，以及为什么「对齐做到哪一步」没有标准答案。</p>
 
-<p>　　逐节展开之前，先看一眼安全对齐在整条生命周期中的位置，以及这一站放大之后内部怎么运转。心里有图 1、图 2 这两张地图，后面每一步都知道自己站在哪：</p>
+<p>　　图 1 标出安全对齐在 LLM 生命周期中的位置，图 2 展示安全偏好数据、训练与评估之间的关系。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -466,7 +467,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="380" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="455" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">偏好对齐：</text>
     <text x="455" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">RLHF / DPO</text>
-    <text x="455" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="455" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="200" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="275" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">推理训练：</text>
     <text x="275" y="202" text-anchor="middle" font-size="11" fill="#6b7280">RLVR / GRPO</text>
@@ -667,7 +668,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　值得注意的结论有两个。其一，论文报告训出的助手<strong>无害但不回避</strong>（harmless but non-evasive）：面对有害请求，它会解释自己反对的理由，而不是一味说「无法回答」——这正是 10.5.1 里「礼貌拒答加安全替代」的工业化版本。其二，人类标注被压缩到只剩原则清单这一处，安全数据的产能瓶颈随之松绑。这套思路后来也被用于一般偏好的构造，不限于安全场景。</p>
 
-<p>　　RLAIF 不是不要人类监督，而是把人类监督从「逐条打分」上移到「制定规则」。监督的杠杆变长了：一份清单可以驱动海量偏好比较；但杠杆也意味着放大效应，原则写得偏，偏差会被放大到整个数据集。</p>
+<p>　　RLAIF 将人类监督从「逐条打分」转为「制定规则」。一份清单可以驱动海量偏好比较，但原则中的偏差也会扩散到整个数据集。</p>
 
 <h2>10.5.3 对齐税：安全与能力的拉锯</h2>
 
@@ -717,7 +718,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </table>
 </div>
 
-<p>　　小工程的实况可以给这张表一个注脚。minimind（Apache 2.0）的对齐训练入口是 DPO：参考模型直接把全量 SFT 权重复制一份冻结（trainer/train_dpo.py：第 176–180 行），β 默认 0.15，学习率压到 4e-8，代码注释写明「建议 ≤5e-8 避免遗忘」。这组参数把「便宜、稳定、贴着 SFT 模型小步走」三个字落到了数字上。同样值得注意的是：minimind 没有专门的安全对齐环节，安全完全落在数据侧——偏好数据里有什么样的 chosen，模型就学成什么样，10.5.1 的道理在这个 64M 的小工程里同样成立。</p>
+<p>　　小工程的实况可以给这张表一个注脚。minimind（Apache 2.0）的对齐训练入口是 DPO：参考模型直接把全量 SFT 权重复制一份冻结（trainer/train_dpo.py：第 176–180 行），β 默认 0.15，学习率压到 4e-8，代码注释写明「建议 ≤5e-8 避免遗忘」。这组参数对应较低成本、较稳定的训练，并限制更新偏离 SFT 模型的幅度。minimind 也没有专门的安全对齐环节，安全行为完全由数据决定：偏好数据里有什么样的 chosen，模型就学成什么样，10.5.1 的机制在这个 64M 小工程里同样适用。</p>
 
 <p>　　路线选定之后，还剩一个更软的问题：对齐做到哪一步算够？本章走下来，有三个问题至今没有令人满意的答案：</p>
 
@@ -727,7 +728,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <li><strong>安全评估困难</strong>：拒答行为该不该发生依赖语境与边界清单，自动化评测只能覆盖已知攻击模式，红队测不到的地方不等于安全，评测方法论本身的难处就藏在这里。</li>
 </ul>
 
-<p>　　这三个未解问题里，第一个的突破口已经出现雏形：与其用一个会被骗的奖励模型，不如用能自动判对错的奖励——数学答案对没对、代码过没过测试，都有客观标准，模型刷不出虚假高分。这就是第 11 章的主角 RLVR（可验证奖励的强化学习）：把奖励从「另一个模型的猜测」换成「可核验的事实」，偏好对齐里最脆的一环就此绕开。</p>
+<p>　　针对奖励模型容易被欺骗的问题，一种后续路线是使用能自动判对错的奖励：数学答案是否等价、代码是否通过测试，都有客观校验标准。第 11 章介绍的 RLVR（可验证奖励的强化学习）把奖励从「另一个模型的猜测」换成「可核验的事实」，从而降低这一类奖励作弊的风险。</p>
 
 <div class="socratic-card">
   <div class="sc-head"><span class="sc-icon">🧭</span><span>本节要点回顾</span></div>

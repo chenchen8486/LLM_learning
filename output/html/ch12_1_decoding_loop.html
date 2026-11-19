@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -417,7 +418,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </table>
 </div>
 
-<p>　　第 11 章结束时，模型已经训练完毕。但要看清一件事：训练交出的不是一台「会说话的机器」，而是一台「会打分的机器」——给它一段上文，它做的唯一计算是给词表里每个候选 token 打一个分。用户看到的流畅回答，是这些分数经过一套固定流程一步步转换出来的。从「会打分」到「会说话」的最后一段路，就是本章的主题：推理机制与后处理。本节先把这条路的骨架——解码主循环——完整走一遍。</p>
+<p>　　第 11 章结束时，模型已经训练完毕。训练后的模型会给词表里的每个候选 token 打分，用户看到的流畅回答还要经过一套固定解码流程。本章介绍从分数到文本的推理机制与后处理，本节先完整走一遍解码主循环。</p>
 
 <p>　　本节沿「一步 → 选择 → 循环 → 实现」的顺序展开：先解剖一步解码的四个环节，看清分数如何变成文字；再讨论最简单的选词策略为什么不够用；然后把一步扩展成自回归循环；最后对照 minimind 的真实代码逐行走读。路线图如下：</p>
 
@@ -430,7 +431,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　读完本节，应该能手算一步解码的概率、说清贪心退化的成因，并独立读懂 minimind generate 函数的每一行。这套循环是 12.2 到 12.5 节所有话题（采样参数、停止条件、结构化输出、调参实践）共同的舞台。</p>
 
-<p>　　逐节展开之前，分两层看这件事。先看全景（图 1）：一次完整生成，就是把同一步解码循环往复——prompt 进去，每跑一步吐出一个新 token，接回输入末尾再跑下一步，直到产出结束符或撞到长度上限。再把这一步放大（图 2）：看清模型每推一步内部到底算了什么。心里有这两层地图，后面每一个环节都知道自己站在哪：</p>
+<p>　　图 1 展示完整生成过程：模型反复执行解码循环，每次生成一个新 token 并接回输入，直到产出结束符或达到长度上限。图 2 放大单步解码，展示模型内部的计算顺序。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -698,7 +699,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </div>
 </div>
 
-<p>　　注释：KV Cache 把解码从「每步重算整段」变成「每步只算增量」，是逐 token 生成在工程上可行的基础。它的显存开销（随序列长度与批大小增长）、分页管理与吞吐优化是推理系统的核心议题，统一在第 13 章展开；本节只需记住它的接口形态：每步只送新 token，历史 KV 随步追加。</p>
+<p>　　注释：KV Cache 把解码从「每步重算整段」变成「每步只算增量」，是逐 token 生成在工程上可行的基础。它的显存开销（随序列长度与批大小增长）、分页管理与吞吐优化是推理系统的核心议题，统一在第 13 章展开。本节只使用它的接口：每步只送新 token，历史 KV 随步追加。</p>
 
 <h2>12.1.4 minimind 的 generate 逐行走读</h2>
 
@@ -741,7 +742,7 @@ def generate(..., max_new_tokens=8192, temperature=0.85,
 
 <p>　　函数签名里的默认值（262 行：temperature 0.85、top_p 0.85、top_k 50、max_new_tokens 8192、eos_token_id 2）只是缺省配置，实际跑起来的参数由调用方决定。以 eval_llm.py 为例：命令行默认 temperature 0.85、top_p 0.95、max_new_tokens 8192（eval_llm.py:42–44），调用时指定 do_sample=True、repetition_penalty=1（82–87 行）——即默认走抽样路线、不启用重复惩罚；top_k 未传，沿用函数默认的 50；top_p 则被命令行的 0.95 覆盖。max_new_tokens 8192 旁边还挂着一句官方注释：「并非模型实际长文本能力」——它只是循环的硬上限，模型能不能写出 8192 个 token 的连贯文本是另一回事，停止条件的完整讨论在 12.3 节。流式输出由 TextStreamer 完成（eval_llm.py:65 创建、84 行传入 generate），逐 token 打印的机制同样在 12.3 节展开。</p>
 
-<p>　　走读的收获：generate 的 33 行里，前向、修正、选词、接回、停止五段与本节概念一一对应，没有任何黑魔法。工业级推理框架（vLLM、llama.cpp 等）的解码循环与它同构，差别只在 KV Cache 管理、批量调度与硬件优化的工程深度——那是第 13 章的世界。</p>
+<p>　　走读 generate 的 33 行可以看到，前向、修正、选词、接回、停止五段与本节概念一一对应。工业级推理框架（vLLM、llama.cpp 等）的解码循环与它同构，主要差别在 KV Cache 管理、批量调度与硬件优化，这些内容将在第 13 章讨论。</p>
 
 <p>　　主循环搭好了，旋钮该登场了：温度怎么拧、top-k 与 top-p 两把刀怎么配合、重复惩罚何时启用——12.2 节逐个拆解采样三件套。</p>
 

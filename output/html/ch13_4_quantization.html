@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -430,7 +431,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　读完本节，应该能手算任意一组权重的对称量化结果，说清激活为什么比权重难压，并能用「搬运变少」与「算力变多」两个来源解释 W4A16 与 W8A8 的加速差异。提前剧透两个记号：W4A16 指权重 4 bit、激活仍 16 bit，W8A8 指权重与激活都 8 bit，13.4.4 会正式立起这套约定。minimind 没有量化实现，本节走纯论文路线，方法与效果数字一律以原文为准。</p>
 
-<p>　　逐节展开之前，先看一眼「量化」这一步放大之后的内部结构，后面每种方法都知道自己补的是哪个洞：</p>
+<p>　　图 1 展示量化在推理部署中的处理流程，后续各节分别说明不同量化方法解决的问题。</p>
 
 
 <p>　　「量化」这一步放大之后长什么样？它以训练好的 FP16 权重为输入，吐出同数量的低比特权重文件，推理引擎加载之后，每步解码要搬运的字节数随之缩水。把这条小链路单独拆开看（图 1）：</p>
@@ -458,7 +459,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <text x="296" y="132" text-anchor="middle" font-size="11" fill="#ede9fe">小批校准数据</text>
     <text x="296" y="152" text-anchor="middle" font-size="11" fill="#ede9fe">定 scale / 算补偿</text>
     <text x="296" y="180" text-anchor="middle" font-size="10" fill="#d8b4fe">（13.4.3 三种方法）</text>
-    <text x="296" y="198" text-anchor="middle" font-size="10" fill="#d8b4fe">本节主角</text>
+    <text x="296" y="198" text-anchor="middle" font-size="10" fill="#d8b4fe">本节内容</text>
     <line x1="384" y1="150" x2="398" y2="150" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrP134zoom)"/>
     <rect x="400" y="62" width="176" height="176" rx="8" fill="#f5f3fe" stroke="#6d28d9" stroke-width="1.5"/>
     <text x="488" y="88" text-anchor="middle" font-size="12" font-weight="bold" fill="#4c1d95">③ 量化权重文件</text>
@@ -610,7 +611,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　量化的精度损失有两个来源，性质不同。其一是舍入误差：值落在两个档位之间，被归到最近的一档，偏差至多 \(s/2\)，均匀、温和、到处都有。其二是截断误差：超出 \([-\max|w|,\ \max|w|]\) 范围的值被硬压到端点档位，偏差没有上界。定 scale 时两者此消彼长：范围取得大，\(s\) 变粗、舍入误差变大；范围取得小，更多值被截断。选范围这个动作在工程上叫校准（calibration）：拿一小批有代表性的真实数据跑一遍，统计各层数值分布，据此定 scale，本质就是在两类误差之间找平衡。</p>
 
-<p>　　对 LLM 的权重来说，这个平衡不难做：权重分布平滑、范围稳定，而且推理前就已固定，可以慢慢挑 scale。真正的麻烦在激活——每层算出来的中间结果张量。Dettmers et al. 2022 在 LLM.int8() 论文（arXiv:2208.07339）中系统报道：模型规模到 6.7B 附近后，激活里会涌现出高度系统化的离群值——一条序列里多达约 15 万个离群值，却集中在仅仅约 6 个特征通道上，幅值可达常规通道的 20 倍左右。朴素的按张量定 scale 遇到它们立刻翻车，图 3 画出了翻车的机制：</p>
+<p>　　对 LLM 的权重来说，这个平衡不难做：权重分布平滑、范围稳定，而且推理前就已固定，可以慢慢挑 scale。激活的处理更困难。Dettmers et al. 2022 在 LLM.int8() 论文（arXiv:2208.07339）中系统报道：模型规模到 6.7B 附近后，激活里会涌现出高度系统化的离群值——一条序列里多达约 15 万个离群值，却集中在仅仅约 6 个特征通道上，幅值可达常规通道的 20 倍左右。朴素的按张量定 scale 会因这些离群值而降低其他数值的量化精度，图 3 展示了这个过程：</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>

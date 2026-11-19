@@ -29,7 +29,7 @@
 
 <p>　　读完本节，应该能说清可验证奖励解决了什么、管不了什么，并带着一张地图进入后面四节。</p>
 
-<p>　　逐节展开之前，先看一眼本节内容在 LLM 生命周期中的位置，以及推理训练这一站放大之后的出入口。心里有这张地图，后面每一节都知道自己站在哪：</p>
+<p>　　图 1 标出推理训练在 LLM 生命周期中的位置，图 2 展示可验证题库、规则裁判与模型更新之间的关系。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -69,7 +69,7 @@
     <rect x="200" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="275" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">推理训练：</text>
     <text x="275" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">RLVR / GRPO</text>
-    <text x="275" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="275" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="20" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="95" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">推理与部署：</text>
     <text x="95" y="202" text-anchor="middle" font-size="11" fill="#6b7280">解码 · 加速</text>
@@ -118,7 +118,7 @@
     <text x="146" y="251" text-anchor="middle" font-size="10.5" fill="#888888">每题附机器可执行的判分依据</text>
     <!-- 推理训练回路 -->
     <rect x="356" y="88" width="288" height="148" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
-    <text x="500" y="112" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">推理训练回路（本章主角）</text>
+    <text x="500" y="112" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">推理训练回路（本章内容）</text>
     <text x="500" y="132" text-anchor="middle" font-size="10.5" fill="#ede9fe">① 同一道题，模型采样多条解答</text>
     <text x="500" y="150" text-anchor="middle" font-size="10.5" fill="#ede9fe">② 规则裁判逐条打分（本节）</text>
     <text x="500" y="168" text-anchor="middle" font-size="10.5" fill="#ede9fe">③ 按分数更新模型参数（11.2 / 11.3）</text>
@@ -183,7 +183,7 @@
 
 <p>　　到了推理题上，这套裁判遇到两难。<strong>第一难：打分需要评委自己会做这道题。</strong>判一份数学证明写得好不好，评委得自己证得出来；要训出能给数学解答打分的 RM，就得先收集大量「会做题的人」的标注，这比收集「哪个回答更有礼貌」的偏好贵得多。<strong>第二难：RM 容易被「看起来严谨」的错答案骗过。</strong>一份排版工整、步骤齐全、术语唬人的错误推导，在只学过偏好的 RM 眼里往往比一份朴素但正确的解答更像好回答。这是 reward hacking 的推理版：10.2 节里模型靠堆长度刷分，到了推理题上它可以靠堆「严谨感」刷分，分数与正确率脱钩。</p>
 
-<p>　　这不是理论担忧，是工业界白纸黑字的判断。DeepSeek-R1 论文在奖励建模一节（2.2.2 节）写得很直白：训练 R1-Zero 时没有使用任何神经奖励模型，结果型和过程型都不用，理由是神经奖励模型在大规模强化学习中会遭 reward hacking，而且重训 RM 需要额外算力、把训练流水线搞得更复杂。换句话说，公开的强推理模型给出的答案是：在能规则判分的任务上，学习型评委不只多余，而且有害。</p>
+<p>　　DeepSeek-R1 论文在奖励建模一节（2.2.2 节）明确写道：训练 R1-Zero 时没有使用任何神经奖励模型，结果型和过程型都不用，理由是神经奖励模型在大规模强化学习中会遭 reward hacking，而且重训 RM 需要额外算力、把训练流水线搞得更复杂。因此，在能规则判分的任务上，该研究选择不用学习型评委，以避免这些额外成本与作弊风险。</p>
 
 <p>　　注意：RM 在推理题上的两难：评委要自己会做题（标注贵），又会被「看起来严谨」的错解骗过（reward hacking 的推理版）。DeepSeek-R1 因此在大规模强化学习中弃用神经奖励模型，全线改用规则判分（arXiv:2501.12948，2.2.2 节）。</p>
 

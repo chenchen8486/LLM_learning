@@ -16,7 +16,7 @@
   </table>
 </div>
 
-<p>　　前几节把 Transformer 的零件逐个讲了一遍：多头注意力、因果掩码、归一化、前馈网络、残差连接。零件认识不等于会装机，这一节做本章的收官练习：把一台<strong>真实可运行的小模型</strong>放上解剖台，从输入到输出走一遍完整前向（即顺着输入算到输出的一次计算，与训练时的反向传播相对，详见附录 A.5），每一步张量的形状都写出来。走完这一遍，你对"模型读一句话"这件事的认识会精确到毫米。解剖分五刀：</p>
+<p>　　前几节介绍了多头注意力、因果掩码、归一化、前馈网络和残差连接。本节以一台<strong>真实可运行的小模型</strong>为例，从输入到输出走一遍完整前向（即顺着输入算到输出的一次计算，与训练时的反向传播相对，详见附录 A.5），列出每一步的张量形状。过程分为五步：</p>
 
 <ol>
   <li><strong>设定：拿一台真模型当解剖对象</strong>（4.6.1）：以 minimind-3（64M 档小模型）的规格为解剖实例，Embedding 查表把 <code>[10]</code> 变成 <code>[10, 768]</code>；</li>
@@ -28,7 +28,7 @@
 
 <p>　　读完本节，你应该能随手画出一条张量从 <code>[10]</code> 走到 <code>[6400]</code> 的形状路线图，也能说清参数和算力分别花在了哪里，还能口述一次生成请求从 prefill 到 decode 的完整过程。</p>
 
-<p>　　上解剖台之前，先看一眼本节在整条链路中的位置：这一节走查的是链路中段到出口——Transformer 层与输出投影两个紫框的完整内部。心里有图 1 这张地图，后面二十多步的毫米级走查，每一步都知道自己走到哪一站：</p>
+<p>　　图 1 标出本节走查的范围：从 Transformer 层到输出投影的完整前向过程。后续各步都按这张图确定当前位置。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -60,11 +60,11 @@
     <rect x="560" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="635" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">Transformer 层：</text>
     <text x="635" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">注意力与前馈 ×N</text>
-    <text x="635" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="635" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="380" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="455" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">输出投影：</text>
     <text x="455" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">算各 token 的概率</text>
-    <text x="455" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="455" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="200" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="275" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">采样：</text>
     <text x="275" y="202" text-anchor="middle" font-size="11" fill="#6b7280">吐出下一个 token</text>
@@ -417,7 +417,7 @@
   <div class="diagram-caption">图 5：第 2 小步的矩阵视角。X [10, 768] 分别乘 W_Q [768, 768] 与 W_K、W_V [768, 384]，得到 Q [10, 768]（按列切成 8 段，矩形内的竖线就是切口）和 K、V [10, 384]（各切成 4 段），每段 96 维。GQA 的要点在右侧一目了然：Q 头数是 K/V 组数的两倍，下一步打分时每 2 个 Q 头共用一组 K/V（图 6）。对照 4.3 节图 2：那里"X 复制 8 份、每头各配一套投影矩阵"是机制视角，实现上就是乘一个拼接起来的大 W_Q 再按列切段——W_Q 的 768 个输出列早已按头排好序，切出的第 i 段正是第 i 个头的投影结果，两种说法描述同一套计算。</div>
 </div>
 
-<p>　　GQA 省的是 K/V 的参数量与推理时的 KV Cache 显存，动机与变体（MQA、MLA）留给第 5 章。本节只需记住形状事实：Q 8 头、K/V 4 头，每个头 96 维。</p>
+<p>　　GQA 省的是 K/V 的参数量与推理时的 KV Cache 显存，动机与变体（MQA、MLA）留给第 5 章。本节的形状事实是：Q 8 头、K/V 4 头，每个头 96 维。</p>
 
 <p>　　<strong>所以这步在干嘛：</strong>同一句话被打包成 8 份不同的"问法"（Q）和 4 组"标签加内容"（K/V），每个头从自己的视角去理解这句话。</p>
 
@@ -586,7 +586,7 @@
   <div class="diagram-caption">图 6：GQA 的配对打分（第 5–8 小步）。8 个 Q 头两两成组，分别与 4 组共享 K/V 中的一组配对：Q 头乘本组 K 的转置、除以 √96、加因果掩码、softmax 得 10×10 权重表，再乘本组 V 得该头输出 [10, 96]；8 段输出在第 9 小步拼回 [10, 768]。每个头内部的四步与 4.2 节图 2 完全相同——GQA 没有改变注意力的算法，只是让 K/V 的组数减半，参数与 KV Cache 显存随之减半（5.2 节细讲）。</div>
 </div>
 
-<p>　　<strong>第 9 小步，拼头与输出投影。</strong>拼接是第 2 小步"按列切段"的逆操作：头 1 的 96 维放回第 1–96 列，头 2 的放回第 97–192 列，依序各回各位，恢复原状 <code>[10, 768]</code>。但注意，此刻 8 份结果只是物理上挨着，彼此还没说过话——头 1 的发现只躺在前 96 维里，头 2 的躺在第 97–192 维里，井水不犯河水。真正的融合靠紧接着的输出投影：乘上 <code>[768, 768]</code> 的 W_O，输出的<strong>每一维</strong>都是全部 768 个输入维度的加权和，8 个头的发现这才被加权揉进每个位置的新向量，输出仍是 <code>[10, 768]</code>。</p>
+<p>　　<strong>第 9 小步，拼头与输出投影。</strong>拼接是第 2 小步"按列切段"的逆操作：头 1 的 96 维放回第 1–96 列，头 2 的放回第 97–192 列，依序各回各位，恢复原状 <code>[10, 768]</code>。拼接只把 8 份结果放到不同列区间，还没有在头之间交换信息。紧接着的输出投影乘上 <code>[768, 768]</code> 的 W_O，输出的<strong>每一维</strong>都是全部 768 个输入维度的加权和，因此会混合 8 个头的信息，输出仍是 <code>[10, 768]</code>。</p>
 
 <p>　　举个例子。句子「那只猫追蝴蝶，因为它饿了」读到「它」时：头 1 可能专攻指代，把「猫」的内容拉了进来；头 3 专攻因果，拉进来的是「饿」；头 5 盯着动作，拉进来的是「追」。拼接之后，「它」的 768 维向量里，第 1 段装着"我是猫"、第 3 段装着"我饿了"、第 5 段装着"我在追"，互不干扰。过 W_O 之后，这些线索被混合成一个整体——下一层看到的「它」，不再是词典里那个孤零零的代词，而是"那只饿着肚子追蝴蝶的猫"。至于每个头的发现该听几成，W_O 的权重全是训练里学出来的：对下游任务有用的头，权重自然越调越大。</p>
 
@@ -615,7 +615,7 @@
 
 <div class="formula-card">
   \[ \mathrm{FFN}(x) = \mathrm{down}\!\big(\mathrm{SiLU}(\mathrm{gate}(x)) \odot \mathrm{up}(x)\big) \tag{3} \]
-  <div class="formula-note">公式 (3)：SwiGLU 结构，三个投影矩阵均无偏置项。\(\mathrm{SiLU}(z) = z \cdot \mathrm{sigmoid}(z)\)。升维到 2432 再压回 768，形状一进一出都是 <code>[10, 768]</code>。符号说明：\(\mathrm{gate},\mathrm{up},\mathrm{down}\) 分别是门控、上路、降维三个线性投影，权重形状（乘法方向：输入维 × 输出维）依次是 <code>[768, 2432]</code>、<code>[768, 2432]</code>、<code>[2432, 768]</code>；\(\odot\) 是逐元素相乘，SiLU 处理过的 gate 路充当闸门，控制 up 路每个数值放行多少。</div>
+  <div class="formula-note">公式 (3)：SwiGLU 结构，三个投影矩阵均无偏置项。\(\mathrm{SiLU}(z) = z \cdot \mathrm{sigmoid}(z)\)。升维到 2432 再压回 768，形状一进一出都是 <code>[10, 768]</code>。符号说明：\(\mathrm{gate},\mathrm{up},\mathrm{down}\) 分别是门控、上路、降维三个线性投影，权重形状（乘法方向：输入维 × 输出维）依次是 <code>[768, 2432]</code>、<code>[768, 2432]</code>、<code>[2432, 768]</code>；\(\odot\) 是逐元素相乘，SiLU 处理过的 gate 路调节 up 路每个数值放行多少。</div>
 </div>
 
 <div class="diagram">
@@ -685,7 +685,7 @@
     <line x1="620" y1="170" x2="690" y2="170" stroke="#c4b5fd" stroke-width="1"/>
     <line x1="620" y1="180" x2="690" y2="180" stroke="#c4b5fd" stroke-width="1"/>
     <text x="655" y="212" text-anchor="middle" font-size="11" fill="#6d28d9">输出 [10, 768]</text>
-    <text x="30" y="308" font-size="10.5" fill="#64748b">⊙ 是逐元素相乘，不是矩阵乘法：gate 路经 SiLU 后充当闸门，控制 up 路每个数值放行多少</text>
+    <text x="30" y="308" font-size="10.5" fill="#64748b">⊙ 是逐元素相乘，不是矩阵乘法：gate 路经 SiLU 后调节 up 路每个数值放行多少</text>
   </svg>
   <div class="diagram-caption">图 7：后半层 FFN 的矩阵视角（SwiGLU）。输入 [10, 768] 同时乘 W_gate 与 W_up（均 [768, 2432]）升到 2432 维；gate 路先过 SiLU 再与 up 路逐元素相乘（门控筛选）；最后乘 W_down [2432, 768] 压回 [10, 768]。对比 4.4 节原论文的两矩阵 ReLU 版 FFN：这里多了一路 gate 投影当闸门，三层投影全无偏置。</div>
 </div>

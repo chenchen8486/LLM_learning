@@ -29,7 +29,7 @@
 
 <p>　　读完本节，应该能一句话说清模型在 function calling 里到底干了什么，复述 Toolformer 自监督数据构造的三步与过滤准则，并讲明白为什么执行权必须留在模型之外。本节结束时，单轮调用的拼图就齐了，下一节（14.5）把它连成多步循环，得到 Agent。</p>
 
-<p>　　逐节展开之前，先看一眼本节内容在 LLM 生命周期中的位置——准确说，是在生命周期的「上方」（图 1）：</p>
+<p>　　图 1 标出 function calling 与推理部署的关系：模型生成调用请求，外部程序负责执行，模型权重保持不变。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -73,7 +73,7 @@
     <rect x="20" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="95" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">推理与部署：</text>
     <text x="95" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">解码 · 加速</text>
-    <text x="95" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="95" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <line x1="170" y1="76" x2="196" y2="76" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrS144functioncalling)"/>
     <line x1="350" y1="76" x2="376" y2="76" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrS144functioncalling)"/>
     <line x1="530" y1="76" x2="556" y2="76" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrS144functioncalling)"/>
@@ -86,7 +86,7 @@
     <rect x="412" y="292" width="18" height="11" rx="2" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4 3"/>
     <text x="438" y="302" font-size="10.5" fill="#6b7280">虚线框：后续章节</text>
   </svg>
-  <div class="diagram-caption">图 1：本节内容在 LLM 生命周期中的位置。训练数据（第 1 章）经预训练（第 6 章）、训练工程（第 7 章）、中间训练（第 8 章）、SFT（第 9 章）、偏好对齐（第 10 章）、推理训练（第 11 章），到推理与部署（第 12–13 章）交出可服役的模型，生命周期至此收官。应用范式不是生命周期的新一站，而是架在推理部署之上的使用层：紫框高亮只表示「模型本体到此为止」，本章各节讨论的 prompt、思维链、RAG、工具调用都是架在它之上的脚手架，不动模型的一个参数。本节讲其中让模型调用外部工具的一环。</div>
+  <div class="diagram-caption">图 1：本节内容在 LLM 生命周期中的位置。训练数据（第 1 章）经预训练（第 6 章）、训练工程（第 7 章）、中间训练（第 8 章）、SFT（第 9 章）、偏好对齐（第 10 章）、推理训练（第 11 章），到推理与部署（第 12–13 章）形成可部署模型。应用范式位于推理部署之上，本章各节讨论的 prompt、思维链、RAG 和工具调用都不修改模型参数。本节介绍其中由模型发起外部工具调用的环节。</div>
 </div>
 
 <h2>14.4.1 模型的短板：不会算、不知今夕、够不着外部世界</h2>
@@ -220,7 +220,7 @@
   <div class="formula-note">公式 (1)：Toolformer 的自监督过滤准则——一次调用值得留下，当且仅当它让模型对下文的预测损失明显下降。符号说明：\(L_i^{+}\) 是在位置 \(i\) 插入调用 \(c_i\) 及其结果后，模型对后续 token 的加权平均交叉熵损失；\(L_i^{-}\) 取两种对照情况损失的最小值——完全不调用，或只给调用却不给结果；\(\tau_f\) 是过滤阈值，差值超过它才认为这次调用真有用；\(t\) 是 token 距位置 \(i\) 的偏移，权重 \(\tilde{w}_t\) 随距离线性衰减、5 个 token 之外归零，逼着调用插在它真正帮得上的地方，而不是靠远处原文本就猜得到的内容蒙混过关。</div>
 </div>
 
-<p>　　过滤留下的调用被交错插回原文，得到增强语料 \(\mathcal{C}^*\)，再用标准的语言建模目标微调 GPT-J 自己。有两个设计细节值得记住。其一，调用以普通文本形式线性化进语料：\(e(c, r)\) 写成 ⟨API⟩ \(a_c(i_c)\) → \(r\) ⟨/API⟩，实现上直接用「[」「]」「->」三个现成字符串充当标记，一个词表都不用改。于是训练数据长这样：「1400 名参与者中有 400 人（即 [Calculator(400/1400) → 0.29] 29%）通过测试」。其二，推理阶段的配合：正常解码，一旦模型产出「→」标记就中断，脚手架去调 API，把结果与结束标记插回去，接着解码——和第 12 章解码循环唯一的差别是多了一个「外援暂停键」。效果上，Toolformer 在多个零样本下游任务上明显超过同尺寸 GPT-J，多数任务上超过 1750 亿参数的 GPT-3，而语言建模能力基本无损（论文 §4.3 验证）。</p>
+<p>　　过滤留下的调用被交错插回原文，得到增强语料 \(\mathcal{C}^*\)，再用标准的语言建模目标微调 GPT-J 自己。这里有两个设计细节。其一，调用以普通文本形式线性化进语料：\(e(c, r)\) 写成 ⟨API⟩ \(a_c(i_c)\) → \(r\) ⟨/API⟩，实现上直接用「[」「]」「->」三个现成字符串作为标记，无需修改词表。于是训练数据长这样：「1400 名参与者中有 400 人（即 [Calculator(400/1400) → 0.29] 29%）通过测试」。其二，推理阶段正常解码，一旦模型产出「→」标记就中断，由外部程序调用 API，把结果与结束标记插回去，再接着解码。与第 12 章的解码循环相比，这里增加了工具调用和结果回写步骤。效果上，Toolformer 在多个零样本下游任务上明显超过同尺寸 GPT-J，多数任务上超过 1750 亿参数的 GPT-3，而语言建模能力基本无损（论文 §4.3 验证）。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -279,7 +279,7 @@
   <div class="diagram-caption">图 3：Toolformer 的数据构造流水线。原文本（CCNet）经采样候选调用（①，few-shot 引导、位置阈值 τ_s）、真实执行（②）、损失过滤（③，公式 1）后，留下的调用交错插回原文得到增强语料 C*（④），再微调 GPT-J 自己（⑤）。青色虚线回环强调全程自监督：采样者、打分者、学习者是同一个模型。</div>
 </div>
 
-<p>　　<strong>Gorilla：怎么把具体 API 调用写对？</strong>Patil et al. 2023（加州大学伯克利分校，NeurIPS 2024）换了监督微调路线。作者自建 APIBench：从 HuggingFace、TorchHub、TensorHub 三个模型仓库收集 1645 个 API 调用，用 GPT-4 以自指令方式为每个 API 生成 10 个用户问题，凑成约 1.6 万条「指令—调用」训练对，微调 LLaMA-7B。杀手锏是检索感知训练（Retriever-Aware Training）：训练时就把检索到的 API 文档拼进输入，模型学会对着文档写调用——API 更新后不用重训，换一份检索结果即可，凭空编接口的幻觉也随之减少。评估不看字符串像不像，而用 AST（抽象语法树，把代码解析成树再比对子树）判断生成的调用是不是真那个 API、参数对不对；在这个更严的指标上，Gorilla 超过了 GPT-4。</p>
+<p>　　<strong>Gorilla：怎么把具体 API 调用写对？</strong>Patil et al. 2023（加州大学伯克利分校，NeurIPS 2024）换了监督微调路线。作者自建 APIBench：从 HuggingFace、TorchHub、TensorHub 三个模型仓库收集 1645 个 API 调用，用 GPT-4 以自指令方式为每个 API 生成 10 个用户问题，凑成约 1.6 万条「指令—调用」训练对，微调 LLaMA-7B。关键设计是检索感知训练（Retriever-Aware Training）：训练时就把检索到的 API 文档拼进输入，模型学会对着文档写调用——API 更新后不用重训，换一份检索结果即可，凭空编接口的幻觉也随之减少。评估不看字符串像不像，而用 AST（抽象语法树，把代码解析成树再比对子树）判断生成的调用是不是真那个 API、参数对不对；在这个更严的指标上，Gorilla 超过了 GPT-4。</p>
 
 <p>　　<strong>ToolLLM：工具上万之后怎么办？</strong>Qin et al. 2023（ICLR 2024 Spotlight）把规模推到真实世界：ToolBench 收录 RapidAPI Hub 上 16464 个真实 REST API，覆盖 49 个类别，标注由 ChatGPT 自动生成。工具到了这个量级，「选哪个」本身成了瓶颈，ToolLLM 的三件套正对此而来：API 检索器先把一万多个工具缩到几个候选再塞进 prompt（14.3 节 RAG 思路的平移）；ToolLLaMA（LLaMA-7B 微调）负责调用；推理时再用 DFSDT（基于深度优先搜索的决策树）替代单链路生成，走错分支就退回换路，多步调用的成功率明显更高。三者对比落成一张表：</p>
 

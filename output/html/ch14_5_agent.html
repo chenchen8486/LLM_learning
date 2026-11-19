@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -417,7 +418,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </table>
 </div>
 
-<p>　　14.4 节结束时，模型已经会「打电话」了：能按 schema 发出结构化的调用请求，由外部代码真正执行。但一次调用只解决一步的事，而现实中的任务长得多：调研一个主题要先搜、再读、再筛选、再组织；修一个 bug 要先读代码、定位、改动、跑测试、看报错再改。完成这类任务靠的不是更强的单次生成，而是一个能根据中间结果调整方向、转很多圈的循环——这就是 Agent（智能体）要干的事。本节是第 14 章的收官：把前四节拆开的零件重新装成一台整机。</p>
+<p>　　14.4 节介绍了单轮工具调用：模型按 schema 发出结构化的调用请求，由外部代码执行。但一次调用只解决一步的事，而现实中的任务长得多：调研一个主题要先搜、再读、再筛选、再组织；修一个 bug 要先读代码、定位、改动、跑测试、看报错再改。这类任务需要根据中间结果调整方向的多步循环，这就是 Agent（智能体）。本节把前四节介绍的机制组合成完整流程。</p>
 
 <p>　　本节按「定义 → 循环 → 纠错 → 边界」展开：先给 Agent 一个可检验的组成定义，再精讲两个奠基性工作 ReAct 与 Reflexion，最后直面它今天仍然不省心的可靠性问题。读完应能说清三件事：Agent 与普通问答的本质区别在哪，Thought / Action / Observation 各是什么角色，为什么多步系统的成功率会按幂次衰减。</p>
 
@@ -428,7 +429,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <li><strong>Agent 的可靠性与局限：错误累积、上下文膨胀、评估难</strong>（14.5.4）：算一笔幂次衰减的账，正视今天的瓶颈。</li>
 </ol>
 
-<p>　　逐节展开之前，先看一眼本章在整条 LLM 生命周期里的站位（图 1）。注意它不是链条上的新一站，而是架在「推理与部署」之上的使用层——模型本体到此为止，本章所有动作都发生在模型外面。心里有这张地图，后面讨论闭环、交替、反思与局限时，就不会忘记一条底线：权重从头到尾没有动过。</p>
+<p>　　图 1 标出 Agent 与推理部署的关系。Agent 的多步循环由模型外部代码组织，模型权重从头到尾不变。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -472,7 +473,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="20" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="95" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">推理与部署：</text>
     <text x="95" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">解码 · 加速</text>
-    <text x="95" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="95" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <line x1="170" y1="76" x2="196" y2="76" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrS145agent)"/>
     <line x1="350" y1="76" x2="376" y2="76" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrS145agent)"/>
     <line x1="530" y1="76" x2="556" y2="76" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrS145agent)"/>
@@ -566,7 +567,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <div class="diagram-caption">图 2：Agent 闭环的组件与数据流。LLM 大脑居中，上接规划（思维链拆任务，14.2 节）、下连记忆（轨迹与反思存取）、右通工具箱（Function Calling，14.4 节；RAG 检索相当于只读工具）。每一轮：模型生成行动指令（结构化文本，格式约束见 12.4 节）→ 脚手架解析并交给工具执行 → 观察结果回注上下文 → 模型再走下一步，直到模型自己发出结束指令、输出最终答案。全程每个箭头上的「生成」都只是第 12 章的一次解码，「执行」全部是外部代码。</div>
 </div>
 
-<p>　　图 2 里最值得盯住的一点是「生成」与「执行」的严格分离：模型从头到尾只做一件事——生成文本；解析、调用、回注、重试全是外部代码的活。理解了这一层，Agent 的神秘感就消失了：它不是新物种，而是把旧零件装进了新循环。</p>
+<p>　　图 2 区分了「生成」与「执行」：模型只生成文本，解析、调用、回注和重试都由外部代码完成。Agent 的机制来自外部循环对已有模型能力的组织。</p>
 
 <p>　　Agent 的本质是组装：一次解码（第 12 章）、一段思维链（14.2 节）、一次检索（14.3 节）、一次工具调用（14.4 节），每一步都是旧动作；新的是外部脚手架把它们串成闭环，让模型能看到自己行动的后果再决定下一步。本章开头那句「不改权重，只在模型外面搭脚手架」，在 Agent 这里走到了极致。</p>
 

@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -533,7 +534,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <span class="term-en">End of Sequence = 序列结束；词表里的特殊 token，不对应任何可见文字</span>
   </div>
   <div class="term-body">
-    <p>EOS 是第 2 章讲过的特殊 token 家族成员：它在词表中占一个位置，本身不渲染成任何文字，唯一职责是充当「说完」的信号。minimind 的词表里它叫 &lt;|im_end|&gt;，token ID 是 2（tokenizer_config.json 的 eos_token 字段与 added_tokens_decoder 均可查）；推理时每生成一个 token，生成循环就检查它是不是 EOS，是就刹车。训练与推理两侧靠同一个 ID 对齐：minimind 的 generate 默认 eos_token_id=2（model_minimind.py:262），eval_llm.py 则把 tokenizer.eos_token_id 直接传进去（85 行）。</p>
+    <p>EOS 是第 2 章讲过的特殊 token 家族成员：它在词表中占一个位置，本身不渲染成任何文字，唯一职责是表示「说完」。minimind 的词表里它叫 &lt;|im_end|&gt;，token ID 是 2（tokenizer_config.json 的 eos_token 字段与 added_tokens_decoder 均可查）；推理时每生成一个 token，生成循环就检查它是不是 EOS，是就刹车。训练与推理两侧靠同一个 ID 对齐：minimind 的 generate 默认 eos_token_id=2（model_minimind.py:262），eval_llm.py 则把 tokenizer.eos_token_id 直接传进去（85 行）。</p>
     <div class="term-analogy">像电报末尾的「全文完」、书信结尾的「此致敬礼」：它不是正文内容，是一个约定的收工暗号，读到的人知道后面没有了。</div>
   </div>
 </div>

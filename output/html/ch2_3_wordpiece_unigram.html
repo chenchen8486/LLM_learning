@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -425,9 +426,9 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <li><strong>三种子词算法对比</strong>（2.3.3）：一张表收拢三条路线的构造方向、选择标准、编码方式与代表模型。</li>
 </ol>
 
-<p>　　读完本节，你应该能一句话说清三条路线的差别：一个数频次，一个算似然，一个做减法。这也为下一节备好问题：SentencePiece 如何把 BPE 和 Unigram 装进同一个工程框架。</p>
+<p>　　读完本节，应能区分三条路线：BPE 统计频次，WordPiece 计算似然，Unigram 从较大词表逐步删减。下一节将介绍 SentencePiece 如何把 BPE 和 Unigram 集成到同一工程框架。</p>
 
-<p>　　两条路线拆开之前，先看一眼它们要替换的部件在整条链路中的位置，以及同一个词在两种算法里的不同命运。心里有这张地图，后面的对比就有了坐标：</p>
+<p>　　图 1 标出这两种算法在 LLM 链路中的位置，图 2 比较同一个词在两种算法中的处理结果。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -447,7 +448,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="200" y="36" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="275" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">分词器：</text>
     <text x="275" y="86" text-anchor="middle" font-size="11" fill="#ede9fe">切成 token ID 序列</text>
-    <text x="275" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="275" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="380" y="36" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="455" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">Embedding 层：</text>
     <text x="455" y="86" text-anchor="middle" font-size="11" fill="#6b7280">查表：ID → 词向量</text>

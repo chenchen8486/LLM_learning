@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -428,7 +429,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　读完本节，「一层 Transformer」在你眼里应该是一个完整配方，而不再只是注意力。</p>
 
-<p>　　逐件拆解之前，先看一眼本节在整条链路中的位置：链路中段的 Transformer 层就是本章的主角，而本节拆的是「一层」的内部构造。心里有图 1 这张地图，FFN、残差、归一化登场时都知道自己负责哪一环：</p>
+<p>　　图 1 标出 Transformer 层在前向链路中的位置，图 2 至图 4 展示一层内部的构造，后续各节依次说明 FFN、残差连接和归一化。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -460,7 +461,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="560" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="635" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">Transformer 层：</text>
     <text x="635" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">注意力与前馈 ×N</text>
-    <text x="635" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="635" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="380" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="455" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">输出投影：</text>
     <text x="455" y="202" text-anchor="middle" font-size="11" fill="#6b7280">算各 token 的概率</text>
@@ -618,7 +619,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <h2>4.4.1 FFN：每个位置的独立思考</h2>
 
-<p>　　FFN 的输入，是多头注意力做完残差相加与层归一化之后的结果：每个位置的 512 维向量里，已经拌好了从其他位置借来的信息，数值也被重新校准过。但注意力的加权求和本质上是线性操作——它只把已有信息按比例混合搬运，不产生新特征。对这份混合物进行深度加工的，是每层第二个子层：逐位置前馈网络（Position-wise Feed-Forward Network，FFN）。</p>
+<p>　　FFN 的输入，是多头注意力做完残差相加与层归一化之后的结果：每个位置的 512 维向量里，已经拌好了从其他位置借来的信息，数值也被重新校准过。但注意力的加权求和是线性操作：它只把已有信息按比例混合搬运，不产生新特征。对这份混合物进行深度加工的，是每层第二个子层：逐位置前馈网络（Position-wise Feed-Forward Network，FFN）。</p>
 
 <p>　　它的作用可以概括成两点。第一，<strong>非线性提炼</strong>：把每个位置的向量放大到 2048 维的「大工作台」，用 ReLU 闸门筛掉无用分量、放行被激活的特征，再压回 512 维精华——没有这一步，注意力加线性变换叠多少层都等价于一次线性变换，深度就失去意义。第二，<strong>逐位置独立</strong>：每个 token 关起门来消化自己刚收集的信息，不看任何邻居，同一组 \(W_{1},W_{2}\) 对所有位置共享。注意力管「位置之间的交流」，FFN 管「位置内部的思考」，两者交替就是一层 Transformer 的完整节奏。</p>
 

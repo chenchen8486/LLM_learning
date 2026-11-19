@@ -28,7 +28,7 @@
 
 <p>　　读完本节，你应该能解释：为什么 minimind 默认用 bfloat16，而 GradScaler 对它完全关闭。</p>
 
-<p>　　三个问题展开之前，先看一眼本节内容在 LLM 生命周期中的位置，以及这个位置放大之后的内部结构。心里有图 1 这张地图，后面每一节都知道自己站在哪：</p>
+<p>　　图 1 标出混合精度与训练稳定性在预训练工程中的位置，图 2 展示数值格式、损失缩放与异常处理之间的关系。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -52,7 +52,7 @@
     <rect x="380" y="36" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="455" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">训练工程：</text>
     <text x="455" y="86" text-anchor="middle" font-size="11" fill="#ede9fe">并行 · 精度 · 稳定</text>
-    <text x="455" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="455" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="560" y="36" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="635" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">中间训练：</text>
     <text x="635" y="86" text-anchor="middle" font-size="11" fill="#6b7280">收口 · 长上下文</text>
@@ -257,7 +257,7 @@
     <tbody>
       <tr><td>FP32（E8M23）</td><td>1 + 8 + 23 = 32</td><td>上限 ≈3.4×10³⁸</td><td>≈1.2×10⁻⁷（约 7 位十进制）</td><td>老牌基准：主权重与敏感算子的落账格式</td></tr>
       <tr><td>TF32（E8M10）</td><td>1 + 8 + 10 = 19</td><td>同 FP32</td><td>≈1×10⁻³（约 3 位）</td><td>NVIDIA Ampere 起 FP32 矩阵乘的内部计算格式，用户无感提速</td></tr>
-      <tr><td>FP16（E5M10）</td><td>1 + 5 + 10 = 16</td><td>上限 65504；最小正规数 ≈6×10⁻⁵</td><td>≈1×10⁻³（约 3 位）</td><td>混合精度初代主角，必须配 loss scaling 使用</td></tr>
+      <tr><td>FP16（E5M10）</td><td>1 + 5 + 10 = 16</td><td>上限 65504；最小正规数 ≈6×10⁻⁵</td><td>≈1×10⁻³（约 3 位）</td><td>早期混合精度常用格式，必须配 loss scaling 使用</td></tr>
       <tr><td>BF16（E8M7）</td><td>1 + 8 + 7 = 16</td><td>同 FP32</td><td>≈7.8×10⁻³（约 2 位）</td><td>Google 为 TPU 设计，LLM 预训练当前默认</td></tr>
       <tr><td>FP8 E4M3</td><td>1 + 4 + 3 = 8</td><td>上限 448</td><td>0.125（不足 1 位）</td><td>权重与激活（2022 年 NVIDIA/Arm/Intel 联合提案）</td></tr>
       <tr><td>FP8 E5M2</td><td>1 + 5 + 2 = 8</td><td>上限 57344</td><td>0.25（不足 1 位）</td><td>梯度</td></tr>
@@ -371,7 +371,7 @@
   <div class="diagram-caption">图 4：PaLM 式 spike 处置流程——发现 loss 突刺后，回到 spike 前约 100 步的健康 checkpoint，跳过覆盖事故现场的 200–500 个 batch，换一段数据继续训练。</div>
 </div>
 
-<p>　　如果说 PaLM 的记录是「成功处置案例」，Meta 的 OPT-175B 就是一份「事故现场全记录」。论文连同 100 余页训练日志（logbook）一起公开：992 块 A100 上约两个月的训练里，硬件故障贡献了至少 35 次手动重启、轮换超过 100 台主机；loss spike、梯度爆炸、中途调整优化方案，全都记在日志里。这份日志至今是理解大规模训练工程现实的最佳一手材料：大模型训练不是按下回车等结果，而是一场需要全天候值班的持久战。</p>
+<p>　　如果说 PaLM 的记录是「成功处置案例」，Meta 的 OPT-175B 就是一份「事故现场全记录」。论文连同 100 余页训练日志（logbook）一起公开：992 块 A100 上约两个月的训练里，硬件故障贡献了至少 35 次手动重启、轮换超过 100 台主机；loss spike、梯度爆炸、中途调整优化方案，全都记在日志里。这份日志至今是理解大规模训练工程现实的最佳一手材料：大模型训练需要持续监控，并由工程人员处理故障和异常。</p>
 
 <p>　　急救之外，更重要的是事前少出事。三道保险的前两道在 6.2 已经细讲过，这里只点出它们与稳定性的关系：</p>
 

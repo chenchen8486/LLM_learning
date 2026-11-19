@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -409,7 +410,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <tbody>
       <tr><td>核心问题</td><td>ChatGPT 这类助手背后的大语言模型到底是什么？它的“智能”从哪来？</td></tr>
       <tr><td>本节主张</td><td>大语言模型的内核是一个条件概率模型：给定上文，预测下一个 token。所谓训练，就是把海量文本中的统计模式压缩进参数；日常所见的对话能力，是基座模型经过后训练对齐出来的行为。</td></tr>
-      <tr><td>一句话结论</td><td>LLM 的底层任务一句话就能说完：根据上文猜下一个词。惊人的能力来自这个简单目标在巨大规模上的反复执行。</td></tr>
+      <tr><td>一句话结论</td><td>LLM 的底层任务是根据上文预测下一个 token。这个简单目标经过大规模反复训练，产生了翻译、问答、写作等能力。</td></tr>
       <tr><td>关键词</td><td>
         <div class="keywords"><span>语言建模</span><span>下一个 token</span><span>参数</span><span>Base Model</span><span>Chat Model</span><span>涌现</span></div>
       </td></tr>
@@ -417,7 +418,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </table>
 </div>
 
-<p>　　这是全手册的第一节，要回答最根本的问题：日常打交道的 ChatGPT 类助手，背后的大语言模型到底是什么，它的「智能」又从哪来。本节的做法是把智能一层层往下拆：先拆到一个能用数学写清的简单任务，再看这个任务被反复执行亿万次之后，如何沉淀出知识、长出对话能力。沿这条主线，本节分四步走：</p>
+<p>　　本节先解释大语言模型及其“智能”的来源，再把这个问题落到可计算的层面：模型如何用条件概率预测下一个 token，大规模训练如何让参数记下统计模式，后训练又如何把续写模型变成对话助手。本节分四步展开：</p>
 
 <ol>
   <li><strong>本质：预测下一个 token</strong>（0.1.1）：把「智能」还原为一个条件概率问题，并用链式法则写出它的数学形式；</li>
@@ -426,7 +427,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <li><strong>能力从哪来：规模带来质变</strong>（0.1.4）：回答「猜下一个词为什么能猜出翻译和推理」，引出涌现现象。</li>
 </ol>
 
-<p>　　读完本节，你应该能用一句话向别人说清 LLM 在做什么，并分清「会续写」和「会对话」是两轮训练的产物。有了这个内核，下一节就能把镜头拉远，看一个模型从原始文本到对话助手要走的完整流水线。</p>
+<p>　　读完本节，应能说明 LLM 的基本任务，并区分「会续写」和「会对话」这两个训练阶段。下一节将展示模型从原始文本到对话助手的完整流水线。</p>
 
 <h2>0.1.1 本质：预测下一个 token</h2>
 
@@ -503,7 +504,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <div class="diagram-caption">图 1：自回归生成循环。模型每次只预测一个 token，把选中的 token 接回上文，再开始下一轮预测。</div>
 </div>
 
-<p>　　LLM 的本质就是一个“下一个 token 预测器”。翻译、问答、写作、编程这些看似各不相同的能力，在底层都被统一成同一个任务：给定上文，估计下一个 token 的分布。这是理解整本手册的第一块基石。</p>
+<p>　　LLM 的基本任务是预测下一个 token。翻译、问答、写作和编程在生成阶段都按同一方式进行：给定上文，估计下一个 token 的分布。后续各章会分别解释这个过程涉及的数据、模型、训练与推理环节。</p>
 
 <h2>0.1.2 参数：压缩进权重的知识</h2>
 
@@ -513,7 +514,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　注意：参数记录的是统计模式，不是可精确检索的数据库。所以模型可能“自信地记错”事实，一本正经地编出不存在的内容。这是幻觉问题的根源，第 12 章的解码实践里还会遇到它。</p>
 
-<p>　　训练这一步涉及的海量计算与工程细节，留到第 6 章（预训练目标与 Scaling Law）和第 7 章（训练工程）展开。这里只需记住一个图景：训练 = 调整权重，让下一个 token 的预测越来越准。</p>
+<p>　　训练这一步涉及的海量计算与工程细节，留到第 6 章（预训练目标与 Scaling Law）和第 7 章（训练工程）展开。这里只保留训练的基本含义：调整权重，让下一个 token 的预测越来越准。</p>
 
 <h2>0.1.3 Base Model 与 Chat Model：续写机器与对话助手</h2>
 
@@ -544,7 +545,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　规模与能力之间并不是玄学，而有相当稳定的定量规律，这部分留到第 6 章讲 Scaling Law 时展开；能力究竟到了什么程度、边界在哪里，则要交给基准评测去回答。本节的结论是方向性的：下一个 token 预测是机制，规模和数据是土壤，涌现出的丰富行为是结果。</p>
 
-<p>　　建立好这个心智模型后，本章接下来会把镜头拉远，看从原始文本到一个可用的对话助手完整要经历哪几道工序，这正是整本手册的骨架。</p>
+<p>　　下一节按顺序介绍从原始文本到对话助手的各个处理环节，对应全手册的章节安排。</p>
 
 <div class="socratic-card">
   <div class="sc-head"><span class="sc-icon">🧭</span><span>本节要点回顾</span></div>

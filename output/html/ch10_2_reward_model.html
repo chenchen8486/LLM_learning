@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -430,7 +431,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　读完本节，应该能手写奖励模型的损失函数，说清为什么 RM 分数只有相对意义，并能预判 RLHF 会在哪里翻车。</p>
 
-<p>　　逐节展开之前，先看一眼偏好对齐在 LLM 生命周期中的位置，以及本节要造的两件东西——偏好数据与奖励模型——在这一站里如何配合。心里有图 1、图 2 这两张地图，后面每一步都知道自己站在哪：</p>
+<p>　　图 1 标出偏好对齐在 LLM 生命周期中的位置，图 2 展示偏好数据与奖励模型如何配合。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -466,7 +467,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="380" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="455" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">偏好对齐：</text>
     <text x="455" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">RLHF / DPO</text>
-    <text x="455" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="455" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="200" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="275" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">推理训练：</text>
     <text x="275" y="202" text-anchor="middle" font-size="11" fill="#6b7280">RLVR / GRPO</text>
@@ -649,13 +650,13 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <div class="diagram-caption">图 3：判对概率随分差的变化（按公式 (1) 计算绘制）。分差为 0 时模型没有判断力（P=0.5）；分差为正且越大，判对概率越逼近 1，损失越小；分差为负说明 RM 把好坏判反了，损失陡增。曲线两端平缓、中间陡，所以梯度集中在「还拿不准」的对子上。</div>
 </div>
 
-<p>　　核心结论：奖励模型学的不是「这条回答值多少分」，而是「chosen 比 rejected 强多少」。公式 (1)、(2) 里分数只以差的形式出现，所以 RM 分数不能跨 prompt 横比，更不能当绝对质量分用——它只在「同一 prompt 下比较两条回答」这一个用途上可靠。</p>
+<p>　　奖励模型学习的是同一 prompt 下 chosen 相对 rejected 的优势，而非可跨 prompt 比较的绝对质量分。公式 (1)、(2) 里分数只以差的形式出现，所以 RM 分数只在「同一 prompt 下比较两条回答」这一个用途上可靠。</p>
 
 <h2>10.2.3 奖励模型的训练实践（InstructGPT 参照系）</h2>
 
 <p>　　理论有了，落地还差一串工程决策：模型从哪来、多大规模、数据怎么收、对子怎么喂。InstructGPT（2022）是这套做法的参照系，后来的 RLHF 流水线大多沿袭它的设计，逐个决策点看：</p>
 
-<p>　　<strong>模型从哪来。</strong>奖励模型不从零训练。InstructGPT 从 SFT 模型出发，砍掉最后一层 unembedding（把隐向量投回词表、产出 logits 的那层投影，第 4 章讲过），换上一个输出单个标量的打分头：输入「prompt + 回答」的 token 序列，前向一遍，取出一个分数——正是图 2 里那条支路。规模上论文只用了 6B 的 RM：不是更大做不出来，而是 175B 的 RM 训练不稳定，6B 已经够用且省算力。</p>
+<p>　　<strong>模型从哪来。</strong>奖励模型不从零训练。InstructGPT 从 SFT 模型出发，砍掉最后一层 unembedding（把隐向量投回词表、产出 logits 的那层投影，第 4 章讲过），换上一个输出单个标量的打分头：输入「prompt + 回答」的 token 序列，前向一遍，取出一个分数——正是图 2 里那条支路。规模上论文只用了 6B 的 RM，因为 175B 的 RM 训练不稳定，6B 已经够用且省算力。</p>
 
 <p>　　<strong>数据怎么收。</strong>RM 数据集覆盖 33k 个 prompt，每个 prompt 采样 \(K=4\) 到 \(9\) 个回答交标注员排序。标注由约 40 名合同标注员完成（经 Upwork 与 ScaleAI 招募，上岗前要通过一套筛选测试，考察对敏感内容的识别能力以及与研究者排序的一致程度）。论文还报告了标注员之间的一致率：参与训练数据生产的标注员互相比对，一致率 72.6±1.5%；另一组不参与标注、只做评估的留出标注员，一致率 77.3±1.3%。</p>
 

@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -430,7 +431,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　读完本节，应该能说清思维链为什么属于「推理时扩展」家族（13.6 节），并能判断什么样的任务值得为它多付 token。</p>
 
-<p>　　逐节展开之前，先看一眼本节内容在 LLM 生命周期中的位置（图 1）。这张图有个容易看错的地方：第 14 章不是生命周期的新一站，而是架在推理部署之上的使用层——模型本体到这一站为止，本章在它之上做文章。</p>
+<p>　　图 1 标出本节内容在 LLM 生命周期中的位置。第 14 章位于推理部署之上，通过组织输入与输出来使用模型，不改变模型权重。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -474,7 +475,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="20" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="95" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">推理与部署：</text>
     <text x="95" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">解码 · 加速</text>
-    <text x="95" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="95" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <line x1="170" y1="76" x2="196" y2="76" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrS142cot)"/>
     <line x1="350" y1="76" x2="376" y2="76" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrS142cot)"/>
     <line x1="530" y1="76" x2="556" y2="76" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrS142cot)"/>

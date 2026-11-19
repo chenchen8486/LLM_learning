@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -430,7 +431,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　读完本节，你应该能看懂任何一份模型技术报告里「预训练配方」那几页在说什么，也能亲手给 minimind 设计一次中期续训实验。</p>
 
-<p>　　把四家方案摆上桌面之前，先看一眼本节在整条链路中的位置：本章是中间训练这一站，本节是它的收尾——把 8.1 到 8.4 的构件落到真实配方上。心里有图 1 这张地图，后面每份方案都知道自己在哪一站做了什么取舍：</p>
+<p>　　图 1 标出本节在中间训练中的位置，后续各节用四种公开方案说明 8.1 至 8.4 的机制如何落实到实际配置。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -458,7 +459,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="560" y="36" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="635" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">中间训练：</text>
     <text x="635" y="86" text-anchor="middle" font-size="11" fill="#ede9fe">收口 · 长上下文</text>
-    <text x="635" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="635" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="560" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="635" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">SFT：</text>
     <text x="635" y="202" text-anchor="middle" font-size="11" fill="#6b7280">学会对话格式</text>
@@ -563,7 +564,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　表格装的是骨架，逐家补一段血肉。<strong>Llama 3.1</strong> 是「照章办事」的典范：预训练明确分 initial pre-training、long context pre-training、annealing 三段。长上下文段分六轮、消耗约 800B token，每升一档长度都要先过两道验收关才进下一轮。最有反差感的是退火：只用最后 40M token（相对 15.6T 主训连零头都算不上），就把 8B 模型在 GSM8k 和 MATH 验证集上的成绩分别相对拉高 24.0% 和 6.4%；而 405B 旗舰几乎不涨，Meta 的解读是旗舰的上下文学习能力已经足够强，不需要这种定向投喂。Meta 还发明了退火的副业——评估新数据源的质量：把 50% 训完的 8B 模型在 40B token 上退火，新数据按 30% 混入，涨不涨分一测便知。</p>
 
-<p>　　<strong>Qwen2.5</strong> 把「分阶段」玩出了花样。开源系在预训练收尾阶段一次把 4K 扩到 32K，同时用 ABF 把 RoPE 基频从 1 万抬到 100 万；Turbo 则是四阶段渐进，每阶段的训练数据固定为 40% 当前满长序列加 60% 更短序列——长短混喂，明确保住短任务。更值得注意的是它的「训练 32K、标称 131K」组合：训练侧只扩到 32K，推理侧再叠 YARN 与 DCA 把可用长度外推 4 倍。训练扩展与推理外推分工，正是 8.2 节两条路线的合体实战。</p>
+<p>　　<strong>Qwen2.5</strong> 采用分阶段扩展。开源系在预训练收尾阶段一次把 4K 扩到 32K，同时用 ABF 把 RoPE 基频从 1 万抬到 100 万；Turbo 则分四个阶段，每阶段的训练数据固定为 40% 当前满长序列加 60% 更短序列，以保留短任务能力。它的「训练 32K、标称 131K」组合还把训练与推理分开：训练侧只扩到 32K，推理侧再叠 YARN 与 DCA 把可用长度外推 4 倍。这对应 8.2 节介绍的两条路线。</p>
 
 <p>　　<strong>DeepSeek-V3</strong> 是省钱教科书。长度扩展两阶段合计只耗 11.9 万 H800 GPU 小时，约占主训 266.4 万小时的 4.5%，就把 4K 主训模型变成 128K。省钱的诀窍有三：YaRN 只施加在 MLA 的解耦共享键这一条位置支路上；每阶段只训 1000 步；学习率不做任何调整，直接沿用主训收尾的 \(7.3 \times 10^{-6}\)，不重新 warmup。它的主训学习率本身也是分段式的（恒定 → cosine 衰减 → 末段 500B 再分两小步降到 \(7.3 \times 10^{-6}\)），与 MiniCPM 的 WSD 异曲同工——稳定段占绝对大头，衰减集中在末尾。</p>
 
@@ -580,15 +581,15 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </div>
 </div>
 
-<p>　　四份方案，骨架惊人一致：主训阶段用短上下文把算力花在刀刃上，中期再花小钱扩长度；长上下文一律靠「改 RoPE ＋ 长数据短训」获得，没有一家为此从头重训；收尾一律上高质量数据（退火），并用 checkpoint 复用或平均榨干主训价值。差异只在工程取舍：扩多长、分几段、混多少长数据、退火多陡。</p>
+<p>　　四份方案的基本结构一致：主训阶段用短上下文控制成本，中期再扩展长度；长上下文都通过「改 RoPE ＋ 长数据短训」获得，没有一家为此从头重训；收尾都使用高质量数据退火，并通过 checkpoint 复用或平均利用主训成果。差异在工程取舍：扩多长、分几段、混多少长数据、退火多陡。</p>
 
 <h2>8.5.2 minimind 视角：小模型要不要中间训练</h2>
 
-<p>　　看完大厂，镜头拉回本工程。minimind 的「中间训练量」是多少？答案是零：预训练脚本把每条样本截断到 340 token（<code>--max_seq_len</code> 默认值，<code>train_pretrain.py</code> 第 90 行，注释写明「中文 1 token ≈ 1.5 到 1.7 字符」，340 token 大约五百来个汉字），配套预训练数据也全是清洗后的短文本。这个模型从出生起就没见过超过 340 token 的序列。</p>
+<p>　　相比之下，minimind 没有中间训练：预训练脚本把每条样本截断到 340 token（<code>--max_seq_len</code> 默认值，<code>train_pretrain.py</code> 第 90 行，注释写明「中文 1 token ≈ 1.5 到 1.7 字符」，340 token 大约五百来个汉字），配套预训练数据也全是清洗后的短文本。这个模型从未见过超过 340 token 的序列。</p>
 
 <p>　　但先别急着说它「先天不足」——翻翻配置会发现作者把弹药提前备好了。<code>MiniMindConfig</code> 里 RoPE 基频默认 \(10^6\)、位置表预算到 32768（<code>model_minimind.py</code> 第 29、27 行），频率表从初始化那天起就覆盖 32K 个位置；配置里还躺着一个 YaRN 开关（第 31 到 39 行）：打开 <code>inference_rope_scaling</code>，就按「原始长度 2048、放大 16 倍」做推理期缩放。也就是说，位置编码这一侧万事俱备，缺的只有数据和训练。</p>
 
-<p>　　于是「把 minimind 从 340 扩到 2048」这个假想实验，改动清单短得惊人：</p>
+<p>　　「把 minimind 从 340 扩到 2048」这个假想实验只需要两类改动：</p>
 
 <ol>
   <li><strong>数据侧（核心改动）</strong>：按 8.3 节的手法构造长数据——把短文档拼接、或收集真正的长文档，做出一份平均长度覆盖 2K 的预训练 jsonl；训练时把 <code>--max_seq_len</code> 从 340 改成 2048，数据集类的截断与补齐逻辑会自动适配。</li>
@@ -682,9 +683,9 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　走完这一章，手里的模型已经今非昔比：上下文长度达标、领域配比修正、高质量数据收尾，checkpoint 还做了平均。但请冷静——它依然只会「续写」：给它半句话它接下半句，可你对它说「请帮我总结这段话」，它很可能把你的指令也当成待续写的文本，自顾自往下编。会知识与会听话是两回事，中间训练管的是前者。</p>
 
-<p>　　第 8 章一句话：中间训练是大模型流水线的补强带——花预训练零头的算力，把上下文长度、领域配比、数据质量收尾三件事补齐，为后训练交出一个更值钱的 base model。</p>
+<p>　　第 8 章介绍了中间训练的三项主要工作：用相对预训练较少的算力扩展上下文、调整领域数据配比，并用高质量数据完成退火，为后训练提供增强版 base model。</p>
 
-<p>　　让模型从「会续写」变成「听指挥」，靠的是下一章的主角：监督微调（SFT）。第 9 章会讲指令数据怎么构造、对话模板怎么套，以及个人玩家的救星 LoRA——只训百分之几的参数就能完成微调，让 minimind 这样的小模型在单张消费级显卡上也能学会听指令。</p>
+<p>　　第 9 章将介绍监督微调（SFT），让模型从「会续写」变成「听指挥」，并说明指令数据构造、对话模板和 LoRA。LoRA 只训练一小部分参数，使 minimind 这样的小模型也能在单张消费级显卡上完成指令微调。</p>
 
 <div class="socratic-card">
   <div class="sc-head"><span class="sc-icon">🧭</span><span>本节要点回顾</span></div>

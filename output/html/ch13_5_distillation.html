@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -650,7 +651,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <h2>13.5.3 minimind 代码印证：train_distillation.py 逐行对照</h2>
 
-<p>　　minimind 把公式 (3) 落成一份不到 240 行的脚本 trainer/train_distillation.py（Apache 2.0）。默认配置先把角色定好：学生是 dense 版，hidden 768、8 层、约 63.9M 参数（154–155、158 行默认）；教师默认同尺寸但开 MoE（156–157、159 行）；两者都从各自的 full_sft 权重出发（160–161 行）——蒸馏在 SFT 之后做，处在训练收官、部署登场的接缝位置。逐行对照公式的落地：</p>
+<p>　　minimind 把公式 (3) 落成一份不到 240 行的脚本 trainer/train_distillation.py（Apache 2.0）。默认配置先把角色定好：学生是 dense 版，hidden 768、8 层、约 63.9M 参数（154–155、158 行默认）；教师默认同尺寸但开 MoE（156–157、159 行）；两者都从各自的 full_sft 权重出发（160–161 行）。因此，这里的蒸馏位于 SFT 之后、部署之前。逐行对照公式的落地：</p>
 
 <ol>
   <li><strong>教师冻结</strong>（42–44、199–200 行）：教师设为 eval 模式并 <code>requires_grad_(False)</code>，前向包在 <code>no_grad</code> 里——教师只推理不训练，显存里只有一份前向开销，没有梯度与优化器状态；</li>

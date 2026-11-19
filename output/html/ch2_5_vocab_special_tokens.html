@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -425,9 +426,9 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <li><strong>Chat Template：把对话拼成一段文本</strong>（2.5.3）：多轮对话靠特殊 token 拼成单串，模板用错是最常见的低级 bug。</li>
 </ol>
 
-<p>　　读完本节，词表对你不再是一本黑箱字典：大小的账算得清，特殊 token 的暗号认得全，对话模板的格式红线也心里有数。</p>
+<p>　　读完本节，应能计算词表的参数量，识别常见特殊 token，并说明对话模板中各标记的作用。</p>
 
-<p>　　两个实际问题的答案展开之前，先看一眼词表在整条链路中的位置，以及它内部的结构解剖。心里有这张地图，后面的权衡与暗号都有了落点：</p>
+<p>　　图 1 标出词表在 LLM 链路中的位置，图 2 展示词表的内部结构，后续各节再讨论词表大小、特殊 token 与对话模板。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -447,7 +448,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="200" y="36" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="275" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">分词器：</text>
     <text x="275" y="86" text-anchor="middle" font-size="11" fill="#ede9fe">切成 token ID 序列</text>
-    <text x="275" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="275" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="380" y="36" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="455" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">Embedding 层：</text>
     <text x="455" y="86" text-anchor="middle" font-size="11" fill="#6b7280">查表：ID → 词向量</text>
@@ -532,7 +533,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <text x="482" y="356" font-size="10.5" fill="#555">&lt;|im_end|&gt; 一轮收尾</text>
     <text x="482" y="374" font-size="10.5" fill="#555">拼多轮对话（2.5.3）</text>
   </svg>
-  <div class="diagram-caption">图 2：minimind 词表（6400 条，ID 0–6399）的解剖。普通 token 区占 6364 条，是子词算法在语料上学出的汉字、词组、英文整词与碎片、标点等；特殊 token 区占头部 36 条，不对应真实文字，是训练与推理的控制信号：0 号 &lt;|endoftext|&gt; 充当 EOS，1、2 号 &lt;|im_start|&gt;、&lt;|im_end|&gt; 是 ChatML 对话标记（2.5.3 节），其余为视觉、音频、工具调用等保留位。每个 ID 同时是 Embedding 矩阵的行号，6400 行 × 768 列，约 491 万参数（2.5.1 节）。</div>
+  <div class="diagram-caption">图 2：minimind 词表（6400 条，ID 0–6399）的解剖。普通 token 区占 6364 条，是子词算法在语料上学出的汉字、词组、英文整词与碎片、标点等；特殊 token 区占头部 36 条，不对应真实文字，是训练与推理的控制信号：0 号 &lt;|endoftext|&gt; 是 EOS，1、2 号 &lt;|im_start|&gt;、&lt;|im_end|&gt; 是 ChatML 对话标记（2.5.3 节），其余为视觉、音频、工具调用等保留位。每个 ID 同时是 Embedding 矩阵的行号，6400 行 × 768 列，约 491 万参数（2.5.1 节）。</div>
 </div>
 
 <h2>2.5.1 词表大小的权衡</h2>
@@ -611,7 +612,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <h3>训练与推理中的角色</h3>
 
-<p>　　这批控制信号在训练和推理两个阶段各司其职。训练时，BOS 划清样本边界，EOS 教会模型“话说到这里就该收尾”，PAD 让长短不一的句子能装进同一个 batch 并行计算，算 loss 时再把 PAD 位置忽略掉。推理时，EOS 的角色最关键：它是<strong>停止信号</strong>。模型是自回归的，理论上可以无限往下生成，只有看到 EOS（或达到长度上限）才知道该停。解码策略与停止条件的完整讨论在第 12 章，这里只需记住：EOS 不是可有可无的装饰，它是生成过程的刹车。</p>
+<p>　　这批控制信号在训练和推理两个阶段各司其职。训练时，BOS 划清样本边界，EOS 教会模型“话说到这里就该收尾”，PAD 让长短不一的句子能装进同一个 batch 并行计算，算 loss 时再把 PAD 位置忽略掉。推理时，EOS 是<strong>停止信号</strong>。模型是自回归的，理论上可以无限往下生成，只有看到 EOS（或达到长度上限）才停止。解码策略与停止条件的完整讨论在第 12 章。</p>
 
 <div class="term-card">
   <div class="term-name">
@@ -625,7 +626,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <h2>2.5.3 Chat Template：把对话拼成一段文本</h2>
 
-<p>　　语言模型本身只认一串 token，不懂什么叫“多轮对话”。但聊天产品里用户和模型你来我往，还带着 system 提示词，这些信息怎么塞进一串文本？答案是再定义一批特殊 token 充当<strong>角色与轮次的分隔标记</strong>，按固定格式把整段对话拼成一条字符串，这套拼法就叫 Chat Template（对话模板）。</p>
+<p>　　语言模型本身只处理 token 序列，聊天产品还需要表示多轮对话和 system 提示词。为此，可以定义一批特殊 token 作为<strong>角色与轮次的分隔标记</strong>，按固定格式把整段对话拼成一条字符串，这套格式就叫 Chat Template（对话模板）。</p>
 
 <p>　　以 ChatML 风格为例（OpenAI 提出、Qwen 等系列沿用），一轮对话拼出来长这样：</p>
 
@@ -636,7 +637,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 &lt;|im_start|&gt;assistant
 </code></pre>
 
-<p>　　<code>&lt;|im_start|&gt;</code> 后面紧跟角色名（system / user / assistant），<code>&lt;|im_end|&gt;</code> 标记这一轮发言结束。推理时拼到最后一行的 <code>&lt;|im_start|&gt;assistant</code> 为止，让模型接着往下写，写到 <code>&lt;|im_end|&gt;</code>（它同时充当 EOS 角色）就停。</p>
+<p>　　<code>&lt;|im_start|&gt;</code> 后面紧跟角色名（system / user / assistant），<code>&lt;|im_end|&gt;</code> 标记这一轮发言结束。推理时拼到最后一行的 <code>&lt;|im_start|&gt;assistant</code> 为止，让模型接着往下写，写到 <code>&lt;|im_end|&gt;</code>（它同时也是 EOS）就停。</p>
 
 <p>　　LLaMA-3 用的是另一套标记，格式不同、思路相同：</p>
 

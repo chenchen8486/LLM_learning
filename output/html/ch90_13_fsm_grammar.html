@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -439,7 +440,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <li><strong>接受态（accepting state）</strong>：事先指定的若干状态，输入全部读完时机器停在其中，这段输入才算合法。</li>
 </ol>
 
-<p>　　用一个最小例子把三要素看全。要识别的目标是 JSON 字符串（JSON 是程序之间交换数据的文本格式，12.4 节的主角）。规则取简化版：以英文双引号开头，中间是任意多个非引号字符，以双引号收尾（真实规则还允许 \" 转义，此处略去，不影响要领）。按这三条造机器，只需三个状态：</p>
+<p>　　用一个最小例子把三要素看全。要识别的目标是 JSON 字符串（JSON 是程序之间交换数据的文本格式，12.4 节介绍过）。规则取简化版：以英文双引号开头，中间是任意多个非引号字符，以双引号收尾（真实规则还允许 \" 转义，此处略去，不影响要领）。按这三条造机器，只需三个状态：</p>
 
 <ul>
   <li><strong>开始</strong>：等待开引号，只认 <code>"</code>；</li>

@@ -7,7 +7,7 @@
   <table class="doc-meta">
     <tbody>
       <tr><td>核心问题</td><td>全量 SFT 要更新并保存模型的全部参数：7B 模型仅优化器状态就要几十 GB 显存，每个下游任务还得各存一份完整权重。能不能只训练一小部分参数，就拿到接近全量微调的效果？</td></tr>
-      <tr><td>本节主张</td><td>微调带来的权重变化 ΔW 近似低秩：任务真正需要调整的方向很少。冻结预训练权重 W₀，用两个瘦长小矩阵的乘积 BA 充当 ΔW 的替身，可训练参数从 d² 降到 2dr；训完还能把旁路并回主干，推理零额外开销。</td></tr>
+      <tr><td>本节主张</td><td>微调带来的权重变化 ΔW 近似低秩：任务真正需要调整的方向很少。冻结预训练权重 W₀，用两个瘦长小矩阵的乘积 BA 近似表示 ΔW，可训练参数从 d² 降到 2dr；训完还能把旁路并回主干，推理零额外开销。</td></tr>
       <tr><td>一句话结论</td><td>LoRA = 冻结主干 + 低秩旁路 + 可合并：GPT-3 175B 上可训练参数减少约 10000 倍、显存约降 3 倍，minimind 实战只训全部参数的约 0.6%。</td></tr>
       <tr><td>关键词</td><td>
         <div class="keywords"><span>LoRA</span><span>低秩分解</span><span>参数高效微调 PEFT</span><span>冻结主干</span><span>秩 rank</span><span>权重合并</span></div>
@@ -29,7 +29,7 @@
 
 <p>　　读完本节，读者应能说清三件事：LoRA 为什么敢只训千分之几的参数、这千分之几挂在模型的什么位置、以及它凭什么做到推理零额外延迟。</p>
 
-<p>　　逐节展开之前，先看一眼 LoRA 在 LLM 生命周期中的位置，以及这个紫框放大之后的内部结构。心里有这张地图，后面每一节都知道自己站在哪：</p>
+<p>　　图 1 标出 LoRA 在 LLM 生命周期中的位置，图 2 展示冻结主干与低秩旁路的结构。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -61,7 +61,7 @@
     <rect x="560" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="635" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">SFT：</text>
     <text x="635" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">学会对话格式</text>
-    <text x="635" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="635" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="380" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="455" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">偏好对齐：</text>
     <text x="455" y="202" text-anchor="middle" font-size="11" fill="#6b7280">RLHF / DPO</text>
@@ -212,7 +212,7 @@
 
 <div class="formula-card">
   \[ h = (W_0 + \Delta W)x = W_0x + BAx \tag{1} \]
-  <div class="formula-note">公式 (1)：LoRA 的前向计算——主路与旁路并联，主干的输出与旁路的调整量相加，主干本身一动不动。符号说明：\(W_0 \in \mathbb{R}^{d \times d}\) 是预训练学好的权重矩阵，训练中<strong>冻结</strong>（不参与梯度更新）；\(x\) 是该层的输入向量，\(h\) 是输出；\(\Delta W\) 是全量微调本应产生的权重变化，与 \(W_0\) 同形；\(A \in \mathbb{R}^{r \times d}\)、\(B \in \mathbb{R}^{d \times r}\) 是两个可训练的小矩阵，\(r\) 是人为选定的秩，满足 \(r \ll d\)（远小于 \(d\)），minimind 取 16；乘积 \(BA\) 与 \(W_0\) 同形，充当 \(\Delta W\) 的低秩替身。<strong>低秩</strong>指矩阵的信息能被少数几个方向概括，本小节的术语卡片会展开。</div>
+  <div class="formula-note">公式 (1)：LoRA 的前向计算——主路与旁路并联，主干的输出与旁路的调整量相加，主干本身一动不动。符号说明：\(W_0 \in \mathbb{R}^{d \times d}\) 是预训练学好的权重矩阵，训练中<strong>冻结</strong>（不参与梯度更新）；\(x\) 是该层的输入向量，\(h\) 是输出；\(\Delta W\) 是全量微调本应产生的权重变化，与 \(W_0\) 同形；\(A \in \mathbb{R}^{r \times d}\)、\(B \in \mathbb{R}^{d \times r}\) 是两个可训练的小矩阵，\(r\) 是人为选定的秩，满足 \(r \ll d\)（远小于 \(d\)），minimind 取 16；乘积 \(BA\) 与 \(W_0\) 同形，是 \(\Delta W\) 的低秩近似。<strong>低秩</strong>指矩阵的信息能被少数几个方向概括，本小节的术语卡片会展开。</div>
 </div>
 
 <p>　　参数量立刻降维：原矩阵有 \(d^2\) 个参数，旁路只有 \(rd + dr = 2rd\) 个。以 minimind 的 \(d = 768\)、\(r = 16\) 代入，旁路是 24,576 个参数，只有原矩阵 589,824 个的约 4.2%——这是单个矩阵的账，全模型的账留到 9.4.3 节细算。秩 \(r\) 是 LoRA 唯一新增的旋钮：\(r\) 越大旁路表达能力越强、参数越多；论文的消融实验显示，\(r\) 小到 4 或 8 时效果已接近饱和，再加大收益递减。</p>

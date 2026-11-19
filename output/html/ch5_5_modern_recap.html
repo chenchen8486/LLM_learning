@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -417,7 +418,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </table>
 </div>
 
-<p>　　本章前四节把现代 LLM 的新零件逐个拆了一遍：RMSNorm 与 SwiGLU、GQA、MLA、MoE。本节是收官，要把镜头拉远，回答一个更大的问题：从 2017 年的 Transformer 原论文（Vaswani et al., 2017）到今天服务器上跑的开源大模型，架构上到底改了什么，又是什么七年没人换得动？本节按「先看全景、再算总账、装回图纸、最后叩问不变的部分」的顺序走：</p>
+<p>　　本章前四节分别介绍了 RMSNorm 与 SwiGLU、GQA、MLA、MoE。本节从整体比较 2017 年的 Transformer 原论文（Vaswani et al., 2017）与当前开源大模型：架构发生了哪些变化，又有哪些部分沿用至今。顺序是先看全景、再算总账、装回图纸，最后讨论不变的部分：</p>
 
 <ol>
   <li><strong>七年演化一图速览</strong>（5.5.1）：从 2017 的 Transformer 到 2024 的 MLA 与 MoE，五个节点看清骨架不变、零件常新；</li>
@@ -430,7 +431,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　读完本节，「模型长什么样」这条线就完整了：你应该能给任意一个现代开源模型开出一张零件清单，说清每样零件的来历，也知道骨架为什么不动。</p>
 
-<p>　　本章四节都是对 Transformer 块内部的改造，本节是收官：把换好的零件装回图纸。现代块换上全部新零件之后长什么样？每个零件来自哪一节、minimind 把它们配成了什么规格？把现代块的全家福摆出来看：</p>
+<p>　　本章前四节分别修改 Transformer 块内部的部件，本节把它们装回同一张架构图，比较各部件的来源及 minimind 采用的具体规格。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -499,7 +500,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <h2>5.5.1 七年演化一图速览</h2>
 
-<p>　　第 4 章逐层拆解了 2017 年的原版 Transformer，本章前几节又分别讲了 RMSNorm、SwiGLU、GQA、MLA 与 MoE 这些新零件。收官之前，先把七年的演化拉到同一条时间线上看一眼：</p>
+<p>　　第 4 章逐层拆解了 2017 年的原版 Transformer，本章前几节又分别讲了 RMSNorm、SwiGLU、GQA、MLA 与 MoE 这些新部件。下面把这七年的变化放到同一条时间线上：</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -582,7 +583,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　表中数字以各技术报告与官方配置文件为准。原论文的正弦位置编码本身不设硬长度上限，「数百 token」指机器翻译句子的实际长度量级，不是架构限制。DeepSeek-V3 的 FFN 换成了 DeepSeekMoE（前 3 层稠密，其余每层 256 个专家选 8 个加 1 个共享专家），这是规模扩张维度上的改动，表中不重复展开。</p>
 
-<p>　　词表和上下文这两行虽然不是「零件替换」，但变化幅度同样惊人。词表从 3.7 万涨到 12.8 万以上，动机是更好的多语言覆盖和更高的压缩率：Llama 3 的报告提到，新词表把英文样本的压缩率从 Llama 2 的 3.17 提升到 3.94 字符每 token，同样的文本切成更少的 token，训练和推理都跟着省。上下文从几百 token 涨到 8K 起步、128K 主流，Qwen2.5-Turbo 更是推到 100 万 token，背后是位置编码、注意力和训练流程一整套配合的结果，第 8 章会讲训练侧怎么把窗口一步步撑大。</p>
+<p>　　词表和上下文这两行虽然不是「零件替换」，但变化幅度同样很大。词表从 3.7 万涨到 12.8 万以上，动机是更好的多语言覆盖和更高的压缩率：Llama 3 的报告提到，新词表把英文样本的压缩率从 Llama 2 的 3.17 提升到 3.94 字符每 token，同样的文本切成更少的 token，训练和推理都跟着省。上下文从几百 token 涨到 8K 起步、128K 主流，Qwen2.5-Turbo 更是推到 100 万 token，背后是位置编码、注意力和训练流程一整套配合的结果，第 8 章会讲训练侧怎么把窗口一步步撑大。</p>
 
 <h2>5.5.3 四处替换，各自为什么换</h2>
 
@@ -722,7 +723,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <div class="diagram-caption">图 3：现代 LLM 的一层 block。与第 4 章原版图（4.4 节图 3）同构：两个子层、两条残差；Pre-LN 把归一化移到子层输入端，GQA 与 SwiGLU 替换了子层内部的实现。</div>
 </div>
 
-<p>　　对照原论文的解码器层，变化可以数得很清楚：少了与编码器的交叉注意力子层（decoder-only 没有编码器可对），归一化从残差之后挪到子层之前，MHA 换 GQA 或 MLA，ReLU 版 FFN 换 SwiGLU 版，位置信息从嵌入处的加法变成 Q、K 上的旋转。剩下的部分，就是下一节的主角。</p>
+<p>　　对照原论文的解码器层，变化可以数得很清楚：少了与编码器的交叉注意力子层（decoder-only 没有编码器可对），归一化从残差之后挪到子层之前，MHA 换 GQA 或 MLA，ReLU 版 FFN 换 SwiGLU 版，位置信息从嵌入处的加法变成 Q、K 上的旋转。未改变的部分将在下一节讨论。</p>
 
 <h2>5.5.5 没换的部分为什么屹立不倒</h2>
 
@@ -743,7 +744,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 <p>　　到这里，「模型长什么样」就讲完了，但架构只是静态图纸，接下来的章节回答它怎么被用起来：</p>
 
 <ul>
-  <li><strong>第 6 章</strong>接过一个最自然的问题：这套架构在预训练时「学什么」。答案简单得惊人，就是反复预测下一个 token，但配合 scaling law，简单的目标撑起了全部能力；</li>
+  <li><strong>第 6 章</strong>讨论这套架构在预训练时「学什么」：反复预测下一个 token，并用 scaling law 分析模型规模、数据量与训练结果的关系；</li>
   <li><strong>第 8 章</strong>讲中间训练，其中长上下文扩展正是本节 RoPE 基频数字链在训练侧的完整操作：怎么分阶段把窗口从几千撑到十几万；</li>
   <li><strong>第 13 章</strong>把推理的账算到底：KV 缓存只是第一刀，量化、投机采样、连续批处理这些推理系统技术，都是沿着 GQA 与 MLA「省显存、提吞吐」的思路继续往下走。</li>
 </ul>

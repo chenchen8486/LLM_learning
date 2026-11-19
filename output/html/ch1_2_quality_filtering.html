@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -422,13 +423,13 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 <ol>
   <li><strong>垃圾进，垃圾出：过滤为什么是第一要务</strong>（1.2.1）：先立规矩，模型吃什么学什么；再算经济账，每个垃圾 token 都在白烧算力；</li>
   <li><strong>启发式规则：C4 的七把筛子</strong>（1.2.2）：最便宜的人写规则方案，逐条看 C4 的规则各在防什么垃圾，以及一刀切必然误伤的代价；</li>
-  <li><strong>让模型当评委：困惑度与分类器</strong>（1.2.3）：两个里程碑——CCNet 用困惑度量“像不像维基”，FineWeb-Edu 蒸馏大模型的评分标准、直接量“值不值得学”；</li>
+  <li><strong>让模型当评委：困惑度与分类器</strong>（1.2.3）：两类代表方法——CCNet 用困惑度量“像不像维基”，FineWeb-Edu 蒸馏大模型的评分标准、直接量“值不值得学”；</li>
   <li><strong>三种方法对比与取舍</strong>（1.2.4）：成本、判断依据、擅长与盲区摆进同一张表，看工业界为什么叠加使用而非三选一。</li>
 </ol>
 
 <p>　　读完本节，你应该能讲清一条网页文本要闯过哪几道筛子才能成为训练语料，以及每道筛子问的问题有何不同。过滤管的是“质”，语料还有“量上的重复”问题，那是下一节去重的主题。</p>
 
-<p>　　逐道拆筛子之前，先看一眼质量过滤在整条 LLM 生命周期中的位置，以及这道工序放大之后的漏斗结构。心里有这张地图（图 1、图 2），后面每一节都知道自己站在哪：</p>
+<p>　　图 1 标出质量过滤在 LLM 生命周期中的位置，图 2 展示过滤工序的漏斗结构。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -444,7 +445,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="20" y="36" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="95" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">训练数据：</text>
     <text x="95" y="86" text-anchor="middle" font-size="11" fill="#ede9fe">收集 · 清洗 · 配比</text>
-    <text x="95" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="95" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="200" y="36" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="275" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">预训练：</text>
     <text x="275" y="86" text-anchor="middle" font-size="11" fill="#6b7280">海量语料自监督</text>
@@ -481,11 +482,11 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <line x1="380" y1="192" x2="354" y2="192" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrG12qualityfiltering)"/>
     <line x1="200" y1="192" x2="174" y2="192" stroke="#9ca3af" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrG12qualityfiltering)"/>
     <rect x="200" y="292" width="18" height="11" rx="2" fill="#f5f3fe" stroke="#6d28d9" stroke-width="1.2"/>
-    <text x="226" y="302" font-size="10.5" fill="#555">紫底框：本节主角</text>
+    <text x="226" y="302" font-size="10.5" fill="#555">紫底框：本节内容</text>
     <rect x="412" y="292" width="18" height="11" rx="2" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4 3"/>
     <text x="438" y="302" font-size="10.5" fill="#6b7280">虚线框：后续章节</text>
   </svg>
-  <div class="diagram-caption">图 1：训练数据在 LLM 生命周期中的位置。数据备好（本章）之后进入预训练（第 6 章），再经训练工程（第 7 章）、中间训练（第 8 章）、SFT（第 9 章）、偏好对齐（第 10 章）、推理训练（第 11 章），最后走向推理与部署（第 12–13 章）。虚线部分在对应章节展开，本节只需记住：数据是这条链路的第一站，本节的站位是其中的过滤工序，只回答「怎么把坏文本筛出去」。</div>
+  <div class="diagram-caption">图 1：训练数据在 LLM 生命周期中的位置。数据备好（本章）之后进入预训练（第 6 章），再经训练工程（第 7 章）、中间训练（第 8 章）、SFT（第 9 章）、偏好对齐（第 10 章）、推理训练（第 11 章），最后走向推理与部署（第 12–13 章）。虚线部分在对应章节展开，数据是这条链路的第一站，本节的站位是其中的过滤工序，只回答「怎么把坏文本筛出去」。</div>
 </div>
 
 <p>　　图 1 里这个紫框放大之后长什么样？它的输入和输出各是什么？把过滤这道工序单独拆开看：</p>
@@ -562,7 +563,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <h2>1.2.3 让模型当评委：困惑度与分类器</h2>
 
-<p>　　想让筛子“看懂”内容，就得请模型出场。这条路上有两个里程碑：CCNet 用困惑度回答“像不像正经文章”，FineWeb-Edu 用分类器回答“值不值得学”。</p>
+<p>　　想让筛子“看懂”内容，就得请模型出场。这条路上有两类代表方法：CCNet 用困惑度回答“像不像正经文章”，FineWeb-Edu 用分类器回答“值不值得学”。</p>
 
 <h3>CCNet：用困惑度给文本量“正经程度”</h3>
 

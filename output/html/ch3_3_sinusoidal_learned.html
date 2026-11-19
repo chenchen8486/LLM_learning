@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -428,7 +429,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　读完全节，你应该能说清正弦编码的波形设计妙在哪、它和可学习编码该怎么选，以及两者为什么后来一起让位于相对位置编码——那正是 3.4 节的开场。</p>
 
-<p>　　两种方案逐一拆开之前，先看一眼位置编码这一站在整条前向链路中的位置：它在 Embedding 之后、进 Transformer 之前，只负责回答「这个 token 排在第几位」。心里有图 1 这张地图，后面每一节都知道自己站在哪：</p>
+<p>　　图 1 标出位置编码在前向链路中的位置：它位于 Embedding 之后、Transformer 之前，用于表示 token 的位置。后续各节分别讨论不同的位置编码方案。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -456,7 +457,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="560" y="36" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="635" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">位置编码：</text>
     <text x="635" y="86" text-anchor="middle" font-size="11" fill="#ede9fe">注入「第几格」</text>
-    <text x="635" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="635" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="560" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="635" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">Transformer 层：</text>
     <text x="635" y="202" text-anchor="middle" font-size="11" fill="#6b7280">注意力与前馈 ×N</text>
@@ -983,7 +984,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <h2>3.3.1 把位置“写”进向量</h2>
 
-<p>　　上一节看到，每个 token 经过 Embedding 层变成一个 \(d_{\mathrm{model}}\) 维向量。但这个向量只回答了“这个词是什么”，没有回答“它排在第几位”。而自注意力（第 4 章细讲）在计算时对所有位置一视同仁：把输入序列打乱重排，每个位置算出的注意力结果不会有任何变化。换句话说，裸的注意力机制对顺序是“无感”的，“狗咬了人”和“人咬了狗”在它眼里是同一袋向量。</p>
+<p>　　上一节看到，每个 token 经过 Embedding 层变成一个 \(d_{\mathrm{model}}\) 维向量。但这个向量只回答了“这个词是什么”，没有回答“它排在第几位”。而自注意力（第 4 章细讲）在计算时对所有位置一视同仁：把输入序列打乱重排，每个位置算出的注意力结果不会有任何变化。因此，不带位置信息的注意力机制无法区分语序，“狗咬了人”和“人咬了狗”在它眼里是同一袋向量。</p>
 
 <p>　　RNN 按顺序逐个读入，顺序信息天然存在；Transformer 一次性并行读入全部 token，就必须把位置信息显式注入进去。原论文（Vaswani et al., 2017）的做法非常直接：给每个位置 pos 也配一个 \(d_{\mathrm{model}}\) 维向量 \(\boldsymbol{p}_{pos}\)，与词向量相加后送入网络：</p>
 

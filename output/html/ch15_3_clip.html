@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -409,7 +410,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <tbody>
       <tr><td>核心问题</td><td>15.2 节的 ViT 能把图像变成特征向量，但它是在「图 → 类别标签」的闭环里训练的：特征空间只对分类负责，与语言毫不相干。怎样让视觉特征与语言特征<strong>说同一种话</strong>——同一片语义，落在两个模态里的向量彼此靠近？</td></tr>
       <tr><td>本节主张</td><td>CLIP 的答案是换监督信号：不用人工标注的类别，改用互联网上天然成对的（图像， 描述文本），做大规模<strong>对比学习</strong>——一个 batch 内，配对的图文向量互相拉近，不配对的互相推远。两个编码器就此被压进同一个嵌入空间，语义对齐在训练中自动完成。</td></tr>
-      <tr><td>一句话结论</td><td>CLIP = 图文双塔 ＋ 对称 InfoNCE 对比损失 ＋ 4 亿图文对；副产品是惊人的 zero-shot 分类能力（不训练直接拿 76.2% ImageNet 准确率，匹敌全监督 ResNet-50），而它对后世的主业是为 VLM 提供「已经与语言对齐」的视觉特征——LLaVA、BLIP-2 的视觉塔都是 CLIP。</td></tr>
+      <tr><td>一句话结论</td><td>CLIP = 图文双塔 ＋ 对称 InfoNCE 对比损失 ＋ 4 亿图文对；它在 zero-shot 分类上取得 76.2% ImageNet 准确率，匹敌全监督 ResNet-50，也为 VLM 提供与语言对齐的视觉特征。LLaVA、BLIP-2 的视觉塔都采用 CLIP。</td></tr>
       <tr><td>关键词</td><td>
         <div class="keywords"><span>CLIP</span><span>对比学习</span><span>InfoNCE</span><span>双塔架构</span><span>温度系数</span><span>zero-shot</span><span>WIT-400M</span><span>嵌入空间对齐</span></div>
       </td></tr>
@@ -417,14 +418,14 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </table>
 </div>
 
-<p>　　15.2 节末尾留下了一道裂缝：ViT 的特征向量再结构清晰，说的也是「视觉方言」，LLM 的词嵌入说的是「语言官话」，两者数值空间互不相通。把 ViT 特征直接拼进 LLM 上下文，效果可想而知——模型只能把它当噪声。本节的主角 CLIP（Contrastive Language-Image Pre-training）就是来弥合这道裂缝的：它不改变 ViT 的架构，而是改变它的<strong>老师</strong>——让图像编码器从训练第一天起就对着文本学，学出来的视觉特征天然与语言同处一室。</p>
+<p>　　ViT 特征与 LLM 词嵌入位于不同的数值空间，直接拼接无法让语言模型正确利用视觉信息。CLIP（Contrastive Language-Image Pre-training）保持 ViT 架构不变，改用图文配对数据训练图像编码器，使视觉特征与文本特征在共享空间中对齐。</p>
 
-<p>　　本节按「监督信号 → 训练机制 → 推理魔法 → 历史定位」的顺序展开，路线图如下：</p>
+<p>　　本节按「监督信号 → 训练机制 → 推理方式 → 历史定位」的顺序展开，路线图如下：</p>
 
 <ol>
   <li><strong>监督信号的升级：从类别标签到 4 亿条自然语言描述</strong>（15.3.1）：为什么「图配文字」比「图配标签」信息量大得多；</li>
   <li><strong>双塔架构与对称 InfoNCE 损失</strong>（15.3.2）：对比学习的完整公式拆解，一个 batch 如何同时提供正样本与全部负样本；</li>
-  <li><strong>zero-shot 分类：把类别名写成 prompt 的推理魔法</strong>（15.3.3）：不训练任何参数如何做图像分类，76.2% 意味着什么；</li>
+  <li><strong>zero-shot 分类：把类别名写成 prompt 的推理方式</strong>（15.3.3）：不训练任何参数如何做图像分类，76.2% 意味着什么；</li>
   <li><strong>CLIP 的遗产：VLM 时代的事实标准视觉编码器</strong>（15.3.4）：为什么后来的 VLM 几乎人手一座 CLIP 视觉塔。</li>
 </ol>
 
@@ -559,7 +560,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　易错点：CLIP 训练的是「整图 ↔ 整段话」的<strong>全局对齐</strong>，两座塔各自只产出一个向量。它不知道「猫」这个词对应图的哪块区域，也不做逐图块与逐词的细粒度匹配。这个特性决定了它的长处（全局语义判别极强）与短板（空间定位弱），15.4 节讲 VLM 为什么仍敢用它、以及要为此补什么课。</p>
 
-<h2>15.3.3 zero-shot 分类：把类别名写成 prompt 的推理魔法</h2>
+<h2>15.3.3 zero-shot 分类：把类别名写成 prompt 的推理方式</h2>
 
 <p>　　CLIP 训练完没有一个分类头，怎么拿去做图像分类？答案是它独有的 <strong>zero-shot</strong> 推理法：把候选类别名填进一句模板，变成文本，比相似度。以 1000 类 ImageNet 为例：</p>
 
@@ -571,15 +572,15 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　整个流程<strong>没有为 ImageNet 训练过一个参数</strong>：没有微调、没有新层，连那 130 万张标注训练图都没看过。分类的「标准」完全由自然语言临时声明——这就是 14.1 节 prompt 思想在视觉端的镜像：任务是用语言「说」出来的，不是用梯度「训」出来的。更换类别体系只需换一批类别名重算文本向量，几分钟完成。</p>
 
-<p>　　效果是这个魔术真正惊人的部分：最强的 CLIP 模型（ViT-L/14，336 像素输入）zero-shot 拿下 ImageNet <strong>76.2%</strong> 的 top-1 准确率——与在全量标注数据上训练的原版 ResNet-50 打平，而它一票标注都没用过。此前的零样本最好成绩只有 11.5%。同期 Google 的 ALIGN 用更大但更嘈杂的 18 亿对图文复现了这一路线（76.4%），坐实了「自然语言监督 + 对比学习」的普适性。CLIP 还展示了超常的分布偏移鲁棒性：面对素描、渲染图等风格变化的同类测试集，其精度下滑通常不到 10 个百分点，而同等 ImageNet 精度的监督模型能掉 40 个——语言监督教出的是更「语义」、更不挑表面风格的特征。</p>
+<p>　　CLIP 论文报告，最强的 CLIP 模型（ViT-L/14，336 像素输入）在 zero-shot 设置下取得 ImageNet <strong>76.2%</strong> 的 top-1 准确率，与在全量标注数据上训练的原版 ResNet-50 持平，但没有使用 ImageNet 标注。此前的零样本最好成绩只有 11.5%。同期 Google 的 ALIGN 用更大但更嘈杂的 18 亿对图文复现了这一路线（76.4%），说明「自然语言监督 + 对比学习」可以跨数据集实现。CLIP 还表现出较强的分布偏移鲁棒性：面对素描、渲染图等风格变化的同类测试集，其精度下滑通常不到 10 个百分点，而同等 ImageNet 精度的监督模型能掉 40 个。论文据此认为，语言监督学到的特征更侧重语义，较少依赖表面风格。</p>
 
 <h2>15.3.4 CLIP 的遗产：VLM 时代的事实标准视觉编码器</h2>
 
-<p>　　zero-shot 分类是 CLIP 论文的主角，但从本章的视角看，它更重要的遗产在别处——<strong>CLIP 的视觉塔成了 VLM 时代的事实标准视觉编码器</strong>。原因正是 15.3.2 强调的：经对比学习塑形后，CLIP 视觉特征所在的空间是<strong>按语言语义组织</strong>的。「两张图像不像」在 CLIP 空间里等价于「它们的描述像不像」，这与 LLM 词嵌入空间的组织原则（第 3.1 节：语义相近的词向量相近）天然同构。两种特征说同一种「语义度量」，后续再贵的翻译都好做。</p>
+<p>　　zero-shot 分类是 CLIP 论文展示的能力；对后续 VLM 而言，另一项重要影响是 <strong>CLIP 视觉塔成为常用的视觉编码器</strong>。15.3.2 介绍的对比学习使 CLIP 视觉特征按语言语义组织。「两张图像不像」在 CLIP 空间里对应「它们的描述像不像」，这与 LLM 词嵌入空间的组织原则相近（第 3.1 节：语义相近的词向量相近）。因此，后续连接器更容易把视觉特征映射到语言模型的输入空间。</p>
 
 <p>　　15.4 节将会看到，LLaVA 直接用冻结的 CLIP ViT-L/14 当视觉编码器，BLIP-2 同样在冻结的 CLIP（或其后继 EVA-CLIP）之上搭桥——它们敢于「冻结视觉塔」的底气，全部来自 CLIP 空间已经与语言预对齐这一事实。可以这么说：ViT 证明了图像可以走 Transformer 这条路（15.2 节），CLIP 则让这条路修到了语言的家门口。</p>
 
-<p>　　本节核心：模态对齐的最小可行方案 = 双塔 + 成对数据 + 对比损失。不用改架构、不用造标签，只要把「谁和谁是一对」告诉模型 4 亿次，两个模态的嵌入空间会自动长成同一个形状。CLIP 之后，「先对齐、再接驳」成为多模态的标准工序。</p>
+<p>　　模态对齐可以用双塔、成对数据与对比损失实现。无需修改编码器架构或人工构造类别标签，模型从 4 亿组图文配对中学习两个模态的共享嵌入空间。CLIP 之后，先进行图文对齐、再连接语言模型，成为多模态系统的常见流程。</p>
 
 <div class="socratic-card">
   <div class="sc-head"><span class="sc-icon">🧭</span><span>本节要点回顾</span></div>
@@ -589,7 +590,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </div>
   <div class="socratic-qa">
     <div class="sc-q">对称 InfoNCE 损失在优化什么？</div>
-    <div class="sc-key">batch 内 N 对图文构成 N×N 相似度矩阵 \(s_{ij}=u_i\cdot v_j/\tau\)，损失要求真配（对角线）在「以图为锚选文本」和「以文为锚选图」两个方向的 softmax 中都胜出，两向平均。batch 内全部错配自动充当负样本（32768 的 batch 提供超 10 亿负例组合）；温度 \(\tau\) 可学习。</div>
+    <div class="sc-key">batch 内 N 对图文构成 N×N 相似度矩阵 \(s_{ij}=u_i\cdot v_j/\tau\)，损失要求真配（对角线）在「以图为锚选文本」和「以文为锚选图」两个方向的 softmax 中都胜出，两向平均。batch 内全部错配自动作为负样本（32768 的 batch 提供超 10 亿负例组合）；温度 \(\tau\) 可学习。</div>
   </div>
   <div class="socratic-qa">
     <div class="sc-q">CLIP 对 VLM 的主要贡献是 zero-shot 分类吗？</div>

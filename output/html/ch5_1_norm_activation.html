@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -523,7 +524,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </table>
 </div>
 
-<p>　　可以看到，RMSNorm 干的事很纯粹：把向量整体"音量"拧到 1 附近，至于它偏向正侧还是负侧，一概不管。它保留了 LayerNorm 最关键的免缩放性质——把整个输入向量放大 \(k\) 倍，分母 RMS 也跟着放大 \(k\) 倍，输出纹丝不动。而省掉的是一次均值统计、一次减法和一个平移参数。</p>
+<p>　　RMSNorm 按均方根缩放向量，不减去均值，也不加平移。它保留了 LayerNorm 的免缩放性质：把整个输入向量放大 \(k\) 倍，分母 RMS 也跟着放大 \(k\) 倍，输出不变。与此同时，它省去一次均值统计、一次减法和一个平移参数。</p>
 
 <p>　　效果会不会打折？论文在多种网络结构和多个任务上的实验答案是：不会。RMSNorm 与 LayerNorm 效果相当，而运行时间明显减少——论文摘要报告的口径是<strong>在不同模型上运行时间减少 7%~64%</strong>，即最高约六成提速。</p>
 

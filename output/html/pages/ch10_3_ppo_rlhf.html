@@ -29,7 +29,7 @@
 
 <p>　　读完本节，应该能画出 RLHF 的一轮训练循环，说清四个模型各自的角色，并解释 PPO 的 clip 为什么能稳住训练。讲解过程会对照 minimind（Apache 2.0）的 train_ppo.py 真实实现，它把工业界 RLHF 的标准动作完整做了一遍。</p>
 
-<p>　　逐节展开之前，先看一眼本节内容在 LLM 生命周期中的位置，以及 RLHF 这一站放大之后的内部回路。心里有图 1、图 2 这两张地图，后面每一步都知道自己站在哪：</p>
+<p>　　图 1 标出 RLHF 在 LLM 生命周期中的位置，图 2 展示策略、参考模型、奖励模型与价值模型之间的训练回路。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -65,7 +65,7 @@
     <rect x="380" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="455" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">偏好对齐：</text>
     <text x="455" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">RLHF / DPO</text>
-    <text x="455" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="455" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="200" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="275" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">推理训练：</text>
     <text x="275" y="202" text-anchor="middle" font-size="11" fill="#6b7280">RLVR / GRPO</text>
@@ -342,7 +342,7 @@
 
 <p>　　以上默认值均出自 train_ppo.py 第 311–335 行。旋钮多只是一半，另一半是实现细节：新旧策略的对数概率要逐 token 对齐（序列错位一位的老坑，见 9.3 节）、回答段的掩码要精确到 eos、价值与策略各有各的裁剪与早停。任何一处差一个位置，训练曲线不会报错，只是悄悄变差——这类 bug 最难排查。RLHF 训练曲线的抖动也远比 SFT 剧烈：奖励在涨不代表回答真好，可能只是 RM 又被钻了新空子，需要同时盯 reward、KL、clipfrac、回答长度等一整组指标（minimind 的日志就同时打印这六项，train_ppo.py:279–282）。</p>
 
-<p>　　注释：贵与脆不是 RLHF 的实现失误，而是它的结构性代价——只要路线是「训一个 RM 当裁判、再用在线强化学习追着裁判跑」，四模型同台、在线采样、超参耦合就都躲不掉。想便宜稳定，得换路线，而不是调旋钮。</p>
+<p>　　注释：RLHF 的高成本和不稳定来自其结构。只要路线是「训一个 RM 当裁判、再用在线强化学习追着裁判跑」，四模型同台、在线采样、超参耦合就都躲不掉。要降低成本并提高稳定性，需要换路线，仅调整超参数无法消除这些开销。</p>
 
 <p>　　于是自然引出一个问题：能不能不训裁判、不跑强化学习循环，直接拿偏好数据调整模型？DPO 给出的回答是可以——在 KL 约束下，最优策略与奖励之间存在一个闭式的数学关系，能把「奖励」反解成「策略与参考模型的对数比」，RM 和 RL 循环被整个短路。10.4 节就讲这条捷径。</p>
 

@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -408,7 +409,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <table class="doc-meta">
     <tbody>
       <tr><td>核心问题</td><td>15.1 节给出了三段式配方，第一步就是把像素网格变成向量序列。图像是二维的、连续的、没有现成「词」的——这一刀切在哪，才能切出 Transformer 能吃的输入？</td></tr>
-      <tr><td>本节主张</td><td>ViT（Vision Transformer）的答案朴素到惊人：把图像切成固定大小的方块，每块展平后做一次线性投影，得到一串「图块嵌入」；再按 NLP 的老配方加上 [CLS] 标记与位置嵌入，原封不动送进标准 Transformer 编码器。几乎不引入任何图像专属先验，空缺的部分用数据规模补上。</td></tr>
+      <tr><td>本节主张</td><td>ViT（Vision Transformer）把图像切成固定大小的方块，每块展平后做一次线性投影，得到一串「图块嵌入」；再加上 [CLS] 标记与位置嵌入，送入标准 Transformer 编码器。它几乎不引入图像专属先验，主要依靠数据规模学习视觉表示。</td></tr>
       <tr><td>一句话结论</td><td>ViT = 分块 ＋ 线性投影 ＋ [CLS] token ＋ 可学习一维位置嵌入 ＋ 标准 Transformer 编码器；它用实验证明了「统一架构」可行——同一套 Transformer 既能处理词也能处理图块，这为后来一切 VLM 提供了视觉编码器。</td></tr>
       <tr><td>关键词</td><td>
         <div class="keywords"><span>ViT</span><span>patch embedding</span><span>[CLS] token</span><span>归纳偏置</span><span>位置嵌入</span><span>JFT-300M</span><span>缩放研究</span><span>预训练-微调</span></div>
@@ -615,7 +616,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <li><strong>不再单独训练，而是与「对齐」绑定</strong>：裸 ViT 的特征空间与 LLM 的词嵌入空间互不相通，直接喂给 LLM 如同鸡同鸭讲。VLM 要么直接采用经图文对比学习对齐过的 ViT（CLIP 的视觉塔，15.3 节），要么在 ViT 之后加一个可训练的连接器做二次翻译（15.4 节）。</li>
 </ul>
 
-<p>　　换句话说，ViT 在 VLM 里的定位是<strong>感知前端</strong>：把像素变成结构化特征序列，职责类似第 2 章分词器加第 3 章嵌入层在文本链路上的合体，而「理解」的重头戏仍由 LLM 完成。下一节要回答的就是：这个前端的特征，怎样才能与语言说同一种话。</p>
+<p>　　因此，ViT 在 VLM 里是<strong>感知前端</strong>：把像素变成结构化特征序列，职责类似第 2 章分词器与第 3 章嵌入层的组合，后续语言理解与推理由 LLM 完成。下一节将介绍如何把这些视觉特征映射到语言模型可以使用的表示空间。</p>
 
 <div class="socratic-card">
   <div class="sc-head"><span class="sc-icon">🧭</span><span>本节要点回顾</span></div>

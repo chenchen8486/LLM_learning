@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -417,7 +418,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </table>
 </div>
 
-<p>　　上一节讲 Scaling Law：语言模型的测试损失随参数量、数据量、算力按幂律平滑下降，温顺且可预测。但损失只是训练目标的代理指标，从业者和公众真正关心的是另一件事——模型到底会做什么。当人们把视线从损失曲线移到具体任务的表现曲线时，看到了一类反直觉的现象：某些能力不是渐进变好，而是在规模越过某个阈值后突然“点亮”，仿佛烧到 100°C 的水。这就是本节的主角，涌现能力（emergent abilities）。</p>
+<p>　　上一节讲 Scaling Law：语言模型的测试损失随参数量、数据量、算力按幂律平滑下降。但损失只是训练目标的代理指标，具体任务的表现还可能出现另一类曲线：某些能力在规模越过某个阈值后突然显现，类似烧到 100°C 的水发生相变。这类能力称为涌现能力（emergent abilities）。</p>
 
 <p>　　围绕这个现象有一场仍在继续的论战：正方视其为规模带来的质变，是“继续做大”的最强理由；反方则论证它可能主要是度量指标的伪影。本节不预设立场，按四个环节把双方证据摆清楚：</p>
 
@@ -430,7 +431,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　读完全节，你应该能对任何一条“某某能力是涌现的”的说法给出有依据的反应：先问尺子，再谈现象。</p>
 
-<p>　　摆出双方证据之前，先看一眼预训练在 LLM 整条生命周期中的位置，以及涌现曲线在这一站长什么样。心里有图 1 这张地图，后面每一节都知道自己站在哪：</p>
+<p>　　图 1 标出预训练在 LLM 生命周期中的位置，图 2 展示任务表现曲线的相变形态，后续各节比较支持与质疑涌现解释的证据。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -450,7 +451,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="200" y="36" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="275" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">预训练：</text>
     <text x="275" y="86" text-anchor="middle" font-size="11" fill="#ede9fe">海量语料自监督</text>
-    <text x="275" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="275" y="104" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="380" y="36" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="455" y="64" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">训练工程：</text>
     <text x="455" y="86" text-anchor="middle" font-size="11" fill="#6b7280">并行 · 精度 · 稳定</text>
@@ -487,7 +488,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="412" y="292" width="18" height="11" rx="2" fill="#fafafa" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="4 3"/>
     <text x="438" y="302" font-size="10.5" fill="#6b7280">虚线框：后续章节</text>
   </svg>
-  <div class="diagram-caption">图 1：预训练在 LLM 生命周期中的位置。训练数据（第 1 章）备好后进入预训练（本章，紫框）：在海量语料上做自监督学习，把文本规律压进参数；配套的并行、精度与稳定性工程在第 7 章，之后的中间训练（第 8 章）、SFT（第 9 章）、偏好对齐（第 10 章）、推理训练（第 11 章）、推理与部署（第 12–13 章）在对应章节展开。本节只需记住：损失平滑下降不代表能力平滑出现——任务表现曲线可能呈相变式跳变，而突变感与度量尺子有关。</div>
+  <div class="diagram-caption">图 1：预训练在 LLM 生命周期中的位置。训练数据（第 1 章）备好后进入预训练（本章，紫框）：在海量语料上做自监督学习，把文本规律压进参数；配套的并行、精度与稳定性工程在第 7 章，之后的中间训练（第 8 章）、SFT（第 9 章）、偏好对齐（第 10 章）、推理训练（第 11 章）、推理与部署（第 12–13 章）在对应章节展开。损失平滑下降不代表能力平滑出现——任务表现曲线可能呈相变式跳变，而突变感与度量尺子有关。</div>
 </div>
 
 <p>　　图 1 里这个紫框放大之后，为什么会看到「突然点亮」的曲线？把涌现现象的典型形态单独拆开看：</p>
@@ -579,11 +580,11 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </div>
 </div>
 
-<p>　　ICL 被视为涌现叙事的招牌，原因有二。一是<strong>增益随规模拉开</strong>：GPT-3 论文的曲线显示，few-shot 相对 zero-shot 的提升在小模型上很有限，模型越大提升越明显——小模型给了例子也学不会，大模型才能从例子中读出任务规律。二是<strong>曲线形态本身</strong>：一大批 few-shot 任务的表现曲线正是 6.5.1 描述的相变形态。换句话说，随规模质变的似乎不只是“会做题”，而是“会了一种新的学习方式”。</p>
+<p>　　ICL 常作为涌现能力的例子，依据有两点。一是<strong>增益随规模拉开</strong>：GPT-3 论文的曲线显示，few-shot 相对 zero-shot 的提升在小模型上很有限，模型越大提升越明显——小模型给了例子也学不会，大模型才能从例子中读出任务规律。二是<strong>曲线形态本身</strong>：一大批 few-shot 任务的表现曲线正是 6.5.1 描述的相变形态。这提示随规模变化的可能不只是做题表现，还包括从上下文示例中学习任务的能力。</p>
 
 <p>　　GPT-3 的算术实验是 ICL 涌现的教科书案例：175B 模型 few-shot 达到两位数加法 100%、三位数加法 80.2%、三位数减法 94.2%，而 13B 及以下的家族成员在三位数运算上几乎全错。此外，175B 在部分 NLP 任务上的 few-shot 成绩已逼近当时微调模型的最佳水平（Brown et al., 2020）。</p>
 
-<p>　　不改参数为何也能“学”？这至今是活跃的研究问题。一种有影响力的机制解释是归纳头（induction heads）：Transformer 内部会自然形成一类负责“复制前文出现过的模式”的注意力头，其形成过程恰好也呈相变式（Olsson et al., 2022）。机制细节留待架构与可解释性的讨论展开，这里只需记住：ICL 的存在与强度都强烈依赖规模。</p>
+<p>　　不改参数为何也能“学”？这至今是活跃的研究问题。一种有影响力的机制解释是归纳头（induction heads）：Transformer 内部会自然形成一类负责“复制前文出现过的模式”的注意力头，其形成过程恰好也呈相变式（Olsson et al., 2022）。机制细节留待架构与可解释性的讨论展开。现有实验表明，ICL 的存在与强度都明显依赖规模。</p>
 
 <h2>6.5.3 反方：也许是尺子的伪影</h2>
 

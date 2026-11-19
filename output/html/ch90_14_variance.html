@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -532,7 +533,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   <div class="formula-note">公式 (5)：注意力打分矩阵的展开。符号说明：\(X\) 是输入矩阵（n 个 token × d 维）；\(W_Q, W_K\) 是训练学出来的投影矩阵；\(Q K^{\top}\) 是 n×n 方阵，第 (i, j) 格是“token i 的 query 与 token j 的 key 的匹配分”。</div>
 </div>
 
-<p>　　形状上它和 Gram 矩阵一样是“样本×样本的点积方阵”，但中间夹着一个学出来的 \(W_Q W_K^{\top}\)——相似度的度量标准本身是可训练的。模型在训练中自己决定“按什么标准算像”：哪些维度该放大、哪些该压掉、哪些组合值得关注。换句话说，Gram 矩阵用天生的点积比相似，QKᵀ 用学出来的点积比相似。只有当 \(W_Q = W_K = I\)（单位矩阵，不做任何投影）时，QKᵀ 才退化成普通的 Gram 矩阵。</p>
+<p>　　形状上它和 Gram 矩阵一样是“样本×样本的点积方阵”，但中间夹着一个学出来的 \(W_Q W_K^{\top}\)——相似度的度量标准本身是可训练的。模型在训练中自己决定“按什么标准算像”：哪些维度该放大、哪些该压掉、哪些组合值得关注。因此，Gram 矩阵用固定的点积比较相似度，QKᵀ 用学习得到的点积比较相似度。只有当 \(W_Q = W_K = I\)（单位矩阵，不做任何投影）时，QKᵀ 才退化成普通的 Gram 矩阵。</p>
 
 <p>　　回到开头的疑问：QKᵀ 与协方差矩阵是不是一回事？不是，差别有三层。其一，比较对象不同：协方差矩阵比的是特征×特征，QKᵀ 比的是 token×token。其二，预处理不同：协方差必须先减均值（中心化），QKᵀ 不减。其三，来源不同：协方差是数据的固定统计量，QKᵀ 的度量标准 \(W_Q, W_K\) 是训练产物。另外还有两个形态差别：协方差矩阵必然对称，QKᵀ 一般不对称（query 与 key 走不同投影，i 听 j 的分不等于 j 听 i 的分），加上因果掩码后更是下三角阵；协方差矩阵的对角线是“方差”，QKᵀ 的对角线只是“token 自己听自己的分”，没有方差含义。</p>
 

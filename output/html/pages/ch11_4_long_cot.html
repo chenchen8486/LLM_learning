@@ -29,7 +29,7 @@
 
 <p>　　读完本节，应该能回答一个日常观察：推理模型为什么先「自言自语」一大段再给答案——那段文字不是装饰，是训练出来的求解策略本身。</p>
 
-<p>　　逐节展开之前，先看一眼本节内容在 LLM 生命周期中的位置，以及推理训练这一站放大之后、一条长思维链回答的内部构造。心里有这张地图，后面每一节都知道自己站在哪：</p>
+<p>　　图 1 标出推理训练在 LLM 生命周期中的位置，图 2 展示长思维链回答的内部结构。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -69,7 +69,7 @@
     <rect x="200" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="275" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">推理训练：</text>
     <text x="275" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">RLVR / GRPO</text>
-    <text x="275" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="275" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="20" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="95" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">推理与部署：</text>
     <text x="95" y="202" text-anchor="middle" font-size="11" fill="#6b7280">解码 · 加速</text>
@@ -210,7 +210,7 @@
   </table>
 </div>
 
-<p>　　三条路线并不互斥，工程上常常接力：先用蒸馏让模型学会 <code>&lt;think&gt;…&lt;/think&gt;</code> 的输出格式，再用 RL 加深思考质量。本节的主角是第三条路线。它有两个入口把「思考」变成训练目标：一是<strong>思考段进训练数据</strong>（蒸馏与冷启动 SFT，11.4.2 会讲 R1 怎么用），二是<strong>思考段进奖励结构</strong>（格式奖励检查 <code>&lt;/think&gt;</code> 是否存在、思考段是否像样，11.2 节已讲，页首图 2 的 ①② 两道校验就是 minimind 的实现）。而真正让思考「越用越深」的，是纯 RL 训练中自发涌现的行为——这是下一节的内容。</p>
+<p>　　三条路线并不互斥，工程上常常组合使用：先用蒸馏让模型学会 <code>&lt;think&gt;…&lt;/think&gt;</code> 的输出格式，再用 RL 改善思考质量。第三条路线有两个入口把「思考」变成训练目标：一是<strong>思考段进训练数据</strong>（蒸馏与冷启动 SFT，11.4.2 会讲 R1 怎么用），二是<strong>思考段进奖励结构</strong>（格式奖励检查 <code>&lt;/think&gt;</code> 是否存在、思考段是否像样，11.2 节已讲，页首图 2 的 ①② 两道校验就是 minimind 的实现）。纯 RL 训练中还会自发出现延长思考的行为，这是下一节的内容。</p>
 
 <h2>11.4.2 R1-Zero 的启示：纯 RL 长出的反思与「aha moment」</h2>
 
@@ -231,7 +231,7 @@
 
 <p>　　两个限定要说清，避免把故事读歪。其一，涌现不等于无中生有：基座模型在预训练语料里见过海量的人类推理文本，「反思」的表达素材早就存在，RL 做的是把这类素材组织成稳定可用的求解策略（RL 究竟是激发已有能力还是新增能力，11.5 节专门讨论）。其二，响应长度增长是训练动态的<strong>副产物</strong>，不是目标本身——如果反过来直接奖励长度，模型会注水凑字，那是 11.5 节的「虚假思考」陷阱。R1 论文同时还给了一条务实记录：R1-Zero 的思考虽然强，但可读性差、中英文混杂；正式的 R1 在它的基础上加少量人工整理的长思维链冷启动数据先做 SFT，再多阶段交替 RL 与 SFT，把可读性与性能同时拿到手。</p>
 
-<p>　　把视野放宽半年。OpenAI 的 o1 更早（2024 年 9 月）就走通了同一方向，但它没有公开论文，只有一篇官方博客《Learning to Reason with LLMs》。博客报告的核心主张是：o1 用大规模强化学习训练长思维链，表现随两条轴同步提升——训练时投入的 RL 算力，与推理时花在思考上的时间。这条「推理时思考时间」的轴，正是下一节的主角。</p>
+<p>　　OpenAI 的 o1 更早（2024 年 9 月）采用同一方向，但没有公开论文，只有一篇官方博客《Learning to Reason with LLMs》。博客称，o1 用大规模强化学习训练长思维链，表现随训练时投入的 RL 算力和推理时思考时间同步提升。下一节将讨论推理时思考时间这条扩展轴。</p>
 
 <p>　　R1-Zero 给行业的启示一句话：只要裁判可验证（11.1）、算法稳得住（11.3），「反思」这种行为可以在没有任何人类思考示范的情况下被奖励逼出来。思考能力由此从「数据里抄来的」变成「训练里长出来的」——这是推理模型范式与 SFT 范式的本质分界。</p>
 

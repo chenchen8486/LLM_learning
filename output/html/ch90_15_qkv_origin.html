@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -417,7 +418,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </table>
 </div>
 
-<p>　　4.2 节讲过，每个 token 的向量会被投影派生出三种角色：query 负责提问，key 负责应答，value 负责供货。这三个名字不是数学家随手定的符号，而是从另一个行业整建制借来的——信息检索。把借来的原义搞清楚，注意力的一切公式都会变得好读。</p>
+<p>　　4.2 节讲过，每个 token 的向量会被投影派生出三种角色：query 负责提问，key 负责应答，value 负责供货。这三个名字借自信息检索。了解它们在该领域的原义，有助于理解注意力的公式。</p>
 
 <ol>
   <li><strong>三个词的本行：信息检索与数据库</strong>（A.15.1）：query 是检索词、key 是索引、value 是内容，三者分工是什么；</li>

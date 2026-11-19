@@ -261,7 +261,7 @@ past_key_values = outputs.past_key_values if use_cache else None       # 286 行
   <div class="formula-note">公式 (3)：KV Cache 的显存占用（字节）。符号说明：因子 \(2\) 是 K、V 两份；\(L\) 是层数（minimind 为 8）；\(h_{kv}\) 是 KV 头数（GQA 配置为 4）；\(d_h\) 是头维度（96）；\(n\) 是序列长度（prompt 加已生成部分）；\(b\) 是每个数值的字节数（FP16 为 2）。代入 minimind 配置：每 token 每层 \(2 \times 4 \times 96 \times 2 = 1536\) 字节，8 层合计 \(12288\) 字节，即每 token 12 KB——序列每加长一个 token，缓存就固定多出 12 KB，与内容无关。</div>
 </div>
 
-<p>　　把上下文长度代进去：\(n = 8192\) 时，单条会话的缓存为 \(8192 \times 12\) KB，按十进制约 100 MB。对照一下：minimind 全部 63.9M 参数的 FP16 权重约 128 MB（13.1 节算过）——<strong>一条 8K 上下文的缓存，就逼近整个模型的权重显存</strong>。而这只是 batch = 1；服务 8 条并发会话时缓存涨到约 800 MB，反超权重 6 倍以上。长上下文与高并发叠加时，KV Cache 会取代权重成为显存大头，这不是边缘情形，而是长上下文服务的常态（Pope et al. 同文的容量分析结论）。</p>
+<p>　　把上下文长度代进去：\(n = 8192\) 时，单条会话的缓存为 \(8192 \times 12\) KB，按十进制约 100 MB。对照一下：minimind 全部 63.9M 参数的 FP16 权重约 128 MB（13.1 节算过）——<strong>一条 8K 上下文的缓存，就逼近整个模型的权重显存</strong>。而这只是 batch = 1；服务 8 条并发会话时缓存涨到约 800 MB，反超权重 6 倍以上。长上下文与高并发叠加时，KV Cache 会取代权重成为显存大头，这在长上下文服务中很常见（Pope et al. 同文的容量分析结论）。</p>
 
 <p>　　公式 (3) 里唯一与架构相关、又可随意调整的因子是 \(h_{kv}\)：KV 头数。5.2 节讲过 MHA / GQA / MQA 的头数结构，这里只看它们的显存侧账目。MHA 是每个 Q 头配一个 KV 头（minimind 即 8），GQA 让多个 Q 头共享一份 K/V（minimind 默认 4），MQA 则全部 Q 头共享一份。三者每 token 的缓存成等比缩小：</p>
 

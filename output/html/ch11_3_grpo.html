@@ -12,6 +12,7 @@
   onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script defer src="static/annotate.js"></script>
+<script defer src="static/bookmark.js"></script>
 <style>
 /* ==========================================
    LLM 机制学习手册 — 全局公共样式
@@ -417,7 +418,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
   </table>
 </div>
 
-<p>　　11.2 节搭好了 RLVR 的训练回路：同一道题让模型连答多条，规则逐条打分。回路走到最后还差一块拼图——拿到这一组分数之后，按什么规则更新参数？本节的主角 GRPO（Group Relative Policy Optimization，组相对策略优化）就是这块拼图：它是 PPO 的直系变体，保留了 PPO 的裁剪刹车，却把 PPO 里最贵、最难训的价值模型整个扔掉，换成一个谁都算得起的基线——同一组回答的平均分。</p>
+<p>　　11.2 节搭好了 RLVR 的训练回路：同一道题让模型连答多条，规则逐条打分。接下来需要确定如何根据这一组分数更新参数。GRPO（Group Relative Policy Optimization，组相对策略优化）是 PPO 的变体，保留 PPO 的裁剪机制，但不再训练价值模型，改用同一组回答的平均分作为基线。</p>
 
 <p>　　本节按「痛点 → 基线 → 目标 → 实现」的顺序展开，路线图如下：</p>
 
@@ -430,7 +431,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <p>　　读完本节，应该能手算一组回答的组相对优势，逐项读懂 GRPO 的目标函数，并说清它与 PPO 的三处差异。讲解过程对照 minimind（Apache 2.0）的 train_grpo.py 真实实现，它把 DeepSeekMath 论文里的 GRPO 完整做了一遍教学版。</p>
 
-<p>　　逐节展开之前，先看一眼本节内容在 LLM 生命周期中的位置，以及 GRPO 在推理训练这一站里扮演的角色。心里有这张地图，后面每一步都知道自己站在哪：</p>
+<p>　　图 1 标出推理训练在 LLM 生命周期中的位置，图 2 展示 GRPO 如何使用同组回答的奖励计算优势。</p>
 
 <div class="diagram">
   <span class="diagram-tag">原创示意图 · 非论文原图</span>
@@ -470,7 +471,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
     <rect x="200" y="152" width="150" height="80" rx="8" fill="#6d28d9" stroke="#4c1d95" stroke-width="2"/>
     <text x="275" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#ffffff">推理训练：</text>
     <text x="275" y="202" text-anchor="middle" font-size="11" fill="#ede9fe">RLVR / GRPO</text>
-    <text x="275" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节主角）</text>
+    <text x="275" y="220" text-anchor="middle" font-size="10" fill="#d8b4fe">（本节内容）</text>
     <rect x="20" y="152" width="150" height="80" rx="8" fill="#fafafa" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="5 4"/>
     <text x="95" y="180" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#6b7280">推理与部署：</text>
     <text x="95" y="202" text-anchor="middle" font-size="11" fill="#6b7280">解码 · 加速</text>
@@ -646,7 +647,7 @@ document.documentElement.classList.add(on?'nav-on':'nav-off');})();
 
 <div class="formula-card">
   \[ \hat{A}_i = \frac{r_i - \mathrm{mean}(\mathbf{r})}{\mathrm{std}(\mathbf{r})}, \qquad \mathbf{r} = \{r_1, r_2, \dots, r_G\} \tag{1} \]
-  <div class="formula-note">公式 (1)：组相对优势——自己的分数减去组平均，再除以组标准差。符号说明：\(r_i\) 是第 \(i\) 条回答的标量奖励（RLVR 里来自规则，minimind 里来自规则加奖励模型）；\(\mathrm{mean}(\mathbf{r})\) 是同一道题 \(G\) 条回答的平均奖励，充当基线；\(\mathrm{std}(\mathbf{r})\) 是组内标准差，把不同题目、不同奖励量纲拉到同一尺度；\(\hat{A}_i\) 是第 \(i\) 条回答的优势。按 DeepSeekMath 论文的结果监督设定，\(\hat{A}_i\) 对回答 \(o_i\) 里的每个 token 都取同一个值——整条回答一荣俱荣、一损俱损，不再像 GAE 那样逐 token 分配功劳。</div>
+  <div class="formula-note">公式 (1)：组相对优势——自己的分数减去组平均，再除以组标准差。符号说明：\(r_i\) 是第 \(i\) 条回答的标量奖励（RLVR 里来自规则，minimind 里来自规则加奖励模型）；\(\mathrm{mean}(\mathbf{r})\) 是同一道题 \(G\) 条回答的平均奖励，作为基线；\(\mathrm{std}(\mathbf{r})\) 是组内标准差，把不同题目、不同奖励量纲拉到同一尺度；\(\hat{A}_i\) 是第 \(i\) 条回答的优势。按 DeepSeekMath 论文的结果监督设定，\(\hat{A}_i\) 对回答 \(o_i\) 里的每个 token 都取同一个值——整条回答一荣俱荣、一损俱损，不再像 GAE 那样逐 token 分配功劳。</div>
 </div>
 
 <p>　　一个数值小例把公式 (1) 算透。设同一题的 3 条回答各拿到奖励 \(r = \{1.0,\ 0.0,\ -1.0\}\)。组平均 \(\mu = 0\)，按 minimind 的口径取总体标准差（除以 \(G\) 而非 \(G-1\)），\(\sigma = \sqrt{2/3} \approx 0.816\)。于是三条优势为 \(\hat{A}_1 = 1.0/0.816 \approx +1.22\)，\(\hat{A}_2 = 0\)，\(\hat{A}_3 \approx -1.22\)：拿高分的回答被加强，拿低分的被压制，恰在平均水平上的那条不动。画出来更直观：</p>
